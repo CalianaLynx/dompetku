@@ -1123,6 +1123,7 @@ const SPRB=((k=260,c=22)=>{let x=0,v=0,t=0;const dt=1/120,p=[0];while(t<1.6){con
  const st=Math.max(1,Math.ceil(p.length/64)),s=p.filter((_,i)=>i%st===0).map(n=>+n.toFixed(4));s.push(1);
  const ok=window.CSS&&CSS.supports&&CSS.supports('animation-timing-function','linear(0, 1)');return{dur:Math.round(t*1000),ease:ok?'linear('+s.join(',')+')':'cubic-bezier(.34,1.3,.5,1)'}})();
 const canAnim=()=>!RM()&&!!document.body.animate;
+let movT;function moving(ms){document.documentElement.classList.add('moving');clearTimeout(movT);movT=setTimeout(()=>document.documentElement.classList.remove('moving'),ms||SPR.dur+450)}
 function mv(el,from,o={}){if(!el||!canAnim())return null;const sp=o.bouncy?SPRB:SPR;return el.animate([from,{opacity:1,transform:'none'}],{duration:o.dur||sp.dur,easing:o.ease||sp.ease,delay:o.delay||0,fill:'backwards'})}
 function stagger(list,from,step=45,max=10,base=0){[...list].slice(0,max).forEach((el,i)=>mv(el,from,{delay:base+i*step}))}
 const LASTNUM={};
@@ -1130,7 +1131,7 @@ function countUp(root,scope){if(!canAnim()||HIDE)return;(root||document).querySe
  const tx=el.textContent,m=tx.match(/^([^\d]*?)(\d{1,3}(?:\.\d{3})+|\d+)(.*)$/s);if(!m)return;const to=parseInt(m[2].replace(/\./g,''),10);const key=(scope||'')+':'+i;const from=LASTNUM[key]!=null?LASTNUM[key]:0;LASTNUM[key]=to;if(from===to||to<10)return;
  const t0=performance.now(),D=750;const step=now=>{const k=Math.min(1,(now-t0)/D),e=1-Math.pow(1-k,4);el.textContent=m[1]+Math.round(from+(to-from)*e).toLocaleString('id-ID')+m[3];if(k<1&&el.isConnected)requestAnimationFrame(step);else if(el.isConnected)el.textContent=tx};requestAnimationFrame(step)})}
 function growBars(root,base=150){if(!canAnim())return;(root||document).querySelectorAll('.bar i,.segbar i').forEach((b,i)=>{b.style.transformOrigin='left center';b.animate([{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:SPR.dur+250,easing:SPR.ease,delay:base+Math.min(i,10)*35,fill:'backwards'})})}
-function enterScreen(dir){if(!canAnim())return;const sc=document.querySelector('[data-scr]:not([hidden])');if(!sc)return;
+function enterScreen(dir){if(!canAnim())return;moving();const sc=document.querySelector('[data-scr]:not([hidden])');if(!sc)return;
  sc.getAnimations().forEach(a=>a.cancel());
  const items=sc.querySelectorAll(':scope .grid>*, :scope>.panel, :scope>section, :scope>.wallet');
  if(dir){mv($('#heroBody'),{opacity:0,transform:`translateX(${dir*28}px)`});stagger(items.length?items:[sc],{opacity:0,transform:`translateX(${dir*36}px)`},40,8)}
@@ -1144,26 +1145,26 @@ function makeGhost(from,rect){const g=from.cloneNode(true);g.removeAttribute('da
 const appEl=()=>{const a=document.querySelector('.app');return a&&!a.contains($('#cv'))?a:null};
 function openCV(id){if(!S.cards.get(id)||cvBusy)return;cvOff=0;const src=stackCardEl(id);
  CV=id;renderCV();const v=$('#cv');v.hidden=false;v.scrollTop=0;document.body.style.overflow='hidden';
- if(!canAnim()||!src)return;const tgt=v.querySelector('.cvcard .cc');if(!tgt)return;cvBusy=true;
+ if(!canAnim()||!src)return;const tgt=v.querySelector('.cvcard .cc');if(!tgt)return;cvBusy=true;moving(SPR.dur+700);
  const r0=src.getBoundingClientRect(),r1=tgt.getBoundingClientRect();const g=makeGhost(src,r1);tgt.style.visibility='hidden';src.style.visibility='hidden';
  const s=r0.width/r1.width;
- g.animate([{transform:`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${s})`,boxShadow:'0 8px 20px rgba(0,0,0,.18)'},{transform:'none',boxShadow:'0 24px 50px rgba(0,0,0,.28)'}],{duration:SPR.dur,easing:SPR.ease,fill:'forwards'}).onfinish=()=>{src.style.visibility='';g.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-out',fill:'forwards'}).onfinish=()=>{g.remove();cvBusy=false}};setTimeout(()=>{tgt.style.visibility=''},SPR.dur*.6);
+ g.animate([{transform:`translate(${r0.left-r1.left}px,${r0.top-r1.top}px) scale(${s})`},{transform:'none'}],{duration:SPR.dur,easing:SPR.ease,fill:'forwards'}).onfinish=()=>{src.style.visibility='';g.animate([{opacity:1},{opacity:0}],{duration:220,easing:'ease-out',fill:'forwards'}).onfinish=()=>{g.remove();cvBusy=false}};setTimeout(()=>{tgt.style.visibility=''},SPR.dur*.6);
  v.animate([{opacity:0},{opacity:1}],{duration:300,easing:'cubic-bezier(.4,0,.2,1)'});
- const a=appEl();a&&a.animate([{transform:'none',filter:'none'},{transform:'scale(.94)',filter:'blur(2px)'}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)'});
+ const a=appEl();a&&a.animate([{transform:'none',opacity:1},{transform:'scale(.94)',opacity:.5}],{duration:420,easing:'cubic-bezier(.32,.72,0,1)'});
  stagger(v.querySelectorAll('.cvin>*:not(.cvcard)'),{opacity:0,transform:'translateY(46px)'},55,8,110);
  stagger(v.querySelectorAll('.cvbar .pill,#cvActs>*'),{opacity:0,transform:'scale(.85)'},40,6,160);
  growBars(v,280);countUp(v,'cv|'+id)}
 function closeCV(){if(!CV||cvBusy)return;const v=$('#cv'),id=CV;
  const done=()=>{v.hidden=true;CV=null;document.body.style.overflow='';$('#cvBody').innerHTML='';v.style.transform='';v.style.opacity='';cvBusy=false};
  const tgt=v.querySelector('.cvcard .cc'),src=stackCardEl(id);
- if(!canAnim()){done();return}cvBusy=true;
+ if(!canAnim()){done();return}cvBusy=true;moving(SPR.dur+300);
  v.querySelectorAll('.cvin>*:not(.cvcard),.cvbar .pill,#cvActs>*').forEach((el,i)=>el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(30px)'}],{duration:200,delay:Math.min(i,6)*15,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}));
- const a=appEl();a&&a.animate([{transform:'scale(.94)',filter:'blur(2px)'},{transform:'none',filter:'none'}],{duration:SPR.dur,easing:SPR.ease});
+ const a=appEl();a&&a.animate([{transform:'scale(.94)',opacity:.5},{transform:'none',opacity:1}],{duration:SPR.dur,easing:SPR.ease});
  if(!tgt||!src||!tgt.getBoundingClientRect().width){v.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=done;return}
  const r1=tgt.getBoundingClientRect(),r0=src.getBoundingClientRect();const g=makeGhost(tgt,r0);tgt.style.visibility='hidden';src.style.visibility='hidden';const s=r1.width/r0.width;
  v.animate([{opacity:1},{opacity:0}],{duration:300,delay:60,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=()=>{v.hidden=true;v.getAnimations().forEach(x=>x.cancel())};
  g.animate([{transform:`translate(${r1.left-r0.left}px,${r1.top-r0.top}px) scale(${s})`},{transform:'none'}],{duration:SPR.dur,easing:SPR.ease}).onfinish=()=>{src.style.visibility='';g.remove();v.querySelectorAll('*').forEach(e=>e.getAnimations().forEach(x=>x.cancel()));done()}}
-function cvShift(dir){cvOff+=dir;renderCV();if(!canAnim())return;stagger($('#cv').querySelectorAll('.cvin>*:not(.cvcard)'),{opacity:0,transform:`translateX(${dir*40}px)`},35,8);growBars($('#cv'),100);mv($('#cvMon'),{opacity:0,transform:`translateX(${dir*14}px)`})}
+function cvShift(dir){cvOff+=dir;renderCV();if(!canAnim())return;moving();stagger($('#cv').querySelectorAll('.cvin>*:not(.cvcard)'),{opacity:0,transform:`translateX(${dir*40}px)`},35,8);growBars($('#cv'),100);mv($('#cvMon'),{opacity:0,transform:`translateX(${dir*14}px)`})}
 /* edge-swipe back on card detail */
 (()=>{let sx=0,sy=0,dx=0,on=false,t0=0;const v=$('#cv');
  v.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'||e.clientX>28||cvBusy)return;on=true;sx=e.clientX;sy=e.clientY;dx=0;t0=performance.now()},{passive:true});
@@ -1582,7 +1583,11 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 <style>
 /* ---------- motion v3: Apple-like springs ---------- */
 :root{--ios:cubic-bezier(.32,.72,0,1);--ios-out:cubic-bezier(.4,0,.2,1)}
-.ghost{will-change:transform;box-shadow:0 24px 50px rgba(0,0,0,.28)!important}
+.ghost{will-change:transform,opacity;box-shadow:0 24px 50px rgba(0,0,0,.28)!important;backface-visibility:hidden}
+html.moving .panel,html.moving .tile,html.moving .trio>div,html.moving .wsum,html.moving .cvbar .pill,html.moving .cvacts button,html.moving nav.tabs,html.moving .seg{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.moving .panel,html.moving .tile,html.moving .wsum{background-color:light-dark(rgba(255,255,255,.82),rgba(40,40,40,.82))}
+html.moving .cc::before{display:none}
+#cv,.app{backface-visibility:hidden}
 #cv.open{animation:none}
 .band .big,.cvbig .num,.wbig,.trio b,.tile b{font-variant-numeric:tabular-nums}
 /* sheet: iOS curve, backdrop fades, drag to dismiss */
