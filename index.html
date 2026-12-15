@@ -1155,15 +1155,29 @@ function openCV(id){if(!S.cards.get(id)||cvBusy)return;cvOff=0;const src=stackCa
  stagger(v.querySelectorAll('.cvbar .pill,#cvActs>*'),{opacity:0,transform:'scale(.85)'},40,6,160);
  growBars(v,280);countUp(v,'cv|'+id)}
 function closeCV(){if(!CV||cvBusy)return;const v=$('#cv'),id=CV;
- const done=()=>{v.hidden=true;CV=null;document.body.style.overflow='';$('#cvBody').innerHTML='';v.style.transform='';v.style.opacity='';cvBusy=false};
+ const done=()=>{v.hidden=true;CV=null;document.body.style.overflow='';$('#cvBody').innerHTML='';v.style.transform='';v.style.opacity='';v.getAnimations().forEach(x=>x.cancel());cvBusy=false};
  const tgt=v.querySelector('.cvcard .cc'),src=stackCardEl(id);
- if(!canAnim()){done();return}cvBusy=true;moving(SPR.dur+300);
+ if(!canAnim()){done();return}cvBusy=true;moving(1300);
+ const E1='cubic-bezier(.32,.72,0,1)',D1=440;
  v.querySelectorAll('.cvin>*:not(.cvcard),.cvbar .pill,#cvActs>*').forEach((el,i)=>el.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(30px)'}],{duration:200,delay:Math.min(i,6)*15,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'}));
- const a=appEl();a&&a.animate([{transform:'scale(.94)',opacity:.5},{transform:'none',opacity:1}],{duration:SPR.dur,easing:SPR.ease});
+ const a=appEl();a&&a.animate([{transform:'scale(.94)',opacity:.5},{transform:'none',opacity:1}],{duration:D1,easing:E1});
  if(!tgt||!src||!tgt.getBoundingClientRect().width){v.animate([{opacity:1},{opacity:0}],{duration:280,fill:'forwards'}).onfinish=done;return}
- const r1=tgt.getBoundingClientRect(),r0=src.getBoundingClientRect();const g=makeGhost(tgt,r0);tgt.style.visibility='hidden';src.style.visibility='hidden';const s=r1.width/r0.width;
- v.animate([{opacity:1},{opacity:0}],{duration:300,delay:60,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'}).onfinish=()=>{v.hidden=true;v.getAnimations().forEach(x=>x.cancel())};
- g.animate([{transform:`translate(${r1.left-r0.left}px,${r1.top-r0.top}px) scale(${s})`},{transform:'none'}],{duration:SPR.dur,easing:SPR.ease}).onfinish=()=>{src.style.visibility='';g.remove();v.querySelectorAll('*').forEach(e=>e.getAnimations().forEach(x=>x.cancel()));done()}}
+ const r1=tgt.getBoundingClientRect(),r0=src.getBoundingClientRect(),s=r1.width/r0.width;
+ // cards in front of this one in the stack
+ const front=[];let n=src.nextElementSibling;while(n){if(n.classList.contains('cc'))front.push(n);n=n.nextElementSibling}
+ const GAP=front.length?14:0,off=front.length?front[0].getBoundingClientRect().top-r0.top:0,LIFT=front.length?Math.max(40,r0.height-off-GAP+6):0;
+ const gA=makeGhost(tgt,r0),gB=makeGhost(src,r0);gB.style.opacity='0';tgt.style.visibility='hidden';src.style.visibility='hidden';
+ const fly=[{transform:`translate(${r1.left-r0.left}px,${r1.top-r0.top}px) scale(${s})`},{transform:`translateY(${-LIFT}px)`}];
+ gA.animate(fly,{duration:D1,easing:E1,fill:'forwards'});gA.animate([{opacity:1},{opacity:0}],{duration:D1*.55,delay:D1*.2,easing:'ease-in-out',fill:'forwards'});
+ gB.animate(fly,{duration:D1,easing:E1,fill:'forwards'});gB.animate([{opacity:0},{opacity:1}],{duration:D1*.55,delay:D1*.2,easing:'ease-in-out',fill:'forwards'});
+ // front cards lean forward a little to make room
+ const lean=front.map((f,k)=>f.animate([{transform:'none'},{transform:`translateY(${GAP+k*3}px) scale(1.012)`}],{duration:D1*.8,delay:D1*.2,easing:E1,fill:'forwards'}));
+ v.animate([{opacity:1},{opacity:0}],{duration:300,delay:60,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
+ setTimeout(()=>{ // tuck in: the real card slides down behind the cards in front
+  src.style.visibility='';gA.remove();gB.remove();
+  src.animate([{transform:`translateY(${-LIFT}px)`},{transform:'none'}],{duration:SPRB.dur,easing:SPRB.ease});
+  front.forEach((f,k)=>{lean[k].cancel();f.animate([{transform:`translateY(${GAP+k*3}px) scale(1.012)`},{transform:'none'}],{duration:SPRB.dur,easing:SPRB.ease,delay:40+k*25})});
+  done()},D1)}
 function cvShift(dir){cvOff+=dir;renderCV();if(!canAnim())return;moving();stagger($('#cv').querySelectorAll('.cvin>*:not(.cvcard)'),{opacity:0,transform:`translateX(${dir*40}px)`},35,8);growBars($('#cv'),100);mv($('#cvMon'),{opacity:0,transform:`translateX(${dir*14}px)`})}
 /* edge-swipe back on card detail */
 (()=>{let sx=0,sy=0,dx=0,on=false,t0=0;const v=$('#cv');
