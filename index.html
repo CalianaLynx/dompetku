@@ -337,8 +337,7 @@ nav.tabs a[aria-current=page],.panel h2 a,.lnk{color:var(--ink);font-weight:700}
 .bar i[style*="c08a2e"],.segbar i[style*="c08a2e"],.tile .lg[style*="c08a2e"]{background:var(--mute)!important}
 .segbar i[style*="var(--mute)"]{background:light-dark(#c7c7c7,#4a4a4a)!important}
 .cal .ds i:not([style*="grow"]){background:var(--ink)!important}
-.cc:not(.ph){filter:grayscale(1)}
-.cc .chipw{background:linear-gradient(135deg,#f0f0f0,#9a9a9a)}
+.cc .chipw{background:linear-gradient(135deg,#f6dfa0,#b38a3e)}
 .cc{border-color:rgba(255,255,255,.22)}
 .cvacts .go{color:var(--ink);font-weight:800}
 .sw span{box-shadow:inset 0 0 0 1px rgba(128,128,128,.4)}
@@ -404,6 +403,7 @@ details[open]>div{animation:fadeUp .35s var(--ease)}
 @media (prefers-reduced-motion:reduce){.navpill,.segthumb{transition:none!important}}
 </style>
 
+<style>.swc{position:relative}.swc input[type=color]{position:absolute;inset:0;width:40px;height:40px;opacity:0;cursor:pointer;border:0;padding:0}</style>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -413,7 +413,7 @@ const KINDS=['tx','cards','bills','budgets','goals','assets','cats','settings','
 let S={};KINDS.forEach(k=>S[k]=new Map());
 const CATS={exp:[['food','Makan & minum','#e0115f'],['shop','Belanja','#7b3fe4'],['trans','Transportasi','#1d7fe0'],['util','Tagihan & utilitas','#0a9aa5'],['fun','Hiburan','#f08a00'],['health','Kesehatan','#e8473c'],['edu','Pendidikan','#3f51b5'],['home','Rumah','#8a6b3d'],['subs','Langganan','#b0338f'],['inst','Cicilan','#4a5a80'],['hobby','Hobi & game','#5c3fd6'],['other','Lainnya','#7a8399']],trf:[['trf','Transfer antar akun','#5b6684'],['ccpay','Pembayaran kartu kredit','#0b1f4b'],['topup','Top up e-wallet','#0f8a5f'],['flazz','Top up Flazz / uang elektronik','#1d7fe0']],inc:[['salary','Gaji','#0f8a5f'],['bonus','Bonus','#2fb37a'],['invest','Hasil investasi','#1d7fe0'],['oin','Lainnya','#7a8399']]};
 const CAT={};CATS.exp.forEach(c=>CAT[c[0]]={n:c[1],c:c[2],t:'exp',parent:''});CATS.inc.forEach(c=>CAT[c[0]]={n:c[1],c:c[2],t:'inc',parent:''});CATS.trf.forEach(c=>CAT[c[0]]={n:c[1],c:c[2],t:'trf',parent:''});CAT.trf={n:'Transfer',c:'#5b6684',t:'trf',parent:''};
-const COLORS=['#0a0a0a','#1f1f1f','#333333','#4d4d4d','#666666','#808080','#9e9e9e','#bdbdbd','#d6d6d6','#ececec'];
+const COLORS=['#111111','#2e2e30','#55585e','#8a8d93','#b8bcc4','#d9d6cf','#c9a227','#b98b2f','#b76e79','#7d7f7c','#003b73','#0060af','#00529c','#1e88e5','#00aed6','#108ee9','#00b0ea','#0a9aa5','#00778b','#009448','#03ac0e','#0f8a5f','#2e7d32','#4c3494','#7b3fe4','#5c3fd6','#e3001b','#db0011','#e2231a','#e82529','#7a0a1d','#e0115f','#ee4d2d','#f15a23','#f47920','#ffb21c','#f2a900','#8a6b3d'];
 const KIND_C={debit:'Debit / tabungan',ewallet:'E-wallet',prepaid:'Uang elektronik (Flazz, e-Money)',cash:'Tunai',credit:'Kartu kredit',loan:'Pinjaman'};
 const KIND_A={cash:'Tabungan / deposito',stock:'Saham',fund:'Reksa dana',gold:'Emas',crypto:'Kripto',property:'Properti',vehicle:'Kendaraan',other:'Lainnya',debt:'Utang'};
 const QK=['stock','fund','gold','crypto'];
@@ -634,11 +634,11 @@ function fieldHTML(f,v){const val=v[f.k]??f.d??'';const lab=typeof f.l==='functi
  if(f.t==='check')return `<label class="fld chk" data-k="${f.k}"><input type="checkbox" id="f_${f.k}" ${val?'checked':''}> ${esc(lab)}</label>`;
  if(f.t==='seg')inner=`<div class="seg">${optsOf(f,v).map(([a,b])=>`<label><input type="radio" name="f_${f.k}" value="${esc(a)}" ${String(val)===String(a)?'checked':''}><span>${esc(b)}</span></label>`).join('')}</div>`;
  else if(f.t==='sel'){const o=optsOf(f,v);inner=`<select id="f_${f.k}" data-sig="${esc(o.map(x=>x[0]).join('|'))}">${o.map(([a,b])=>`<option value="${esc(a)}" ${String(val)===String(a)?'selected':''}>${esc(b)}</option>`).join('')}</select>`}
- else if(f.t==='color')inner=`<div class="sw">${COLORS.map(c=>`<label><input type="radio" name="f_${f.k}" value="${c}" ${val===c?'checked':''} aria-label="Warna ${c}"><span style="background:${c}"></span></label>`).join('')}</div>`;
+ else if(f.t==='color'){const cust=val&&!COLORS.includes(val);inner=`<div class="sw">${COLORS.map(c=>`<label><input type="radio" name="f_${f.k}" value="${c}" ${val===c?'checked':''} aria-label="Warna ${c}"><span style="background:${c}"></span></label>`).join('')}<label class="swc" title="Warna lain"><input type="radio" name="f_${f.k}" value="custom" ${cust?'checked':''} aria-label="Warna lain"><span style="background:${cust?esc(val):'conic-gradient(#e3001b,#f2a900,#03ac0e,#00aed6,#4c3494,#e3001b)'}"></span><input type="color" id="f_${f.k}_c" value="${esc(cust?val:'#3a6ea5')}" aria-label="Pilih warna sendiri"></label></div>`}
  else if(f.t==='photo')inner=`<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img id="phPrev" alt="" style="width:110px;aspect-ratio:1.586;object-fit:cover;border-radius:10px;background:var(--soft)" ${/^data:image\//.test(val)?`src="${esc(val)}"`:''}><label class="btn" style="cursor:pointer">Pilih foto kartu<input type="file" accept="image/*" id="f_photo_in" hidden></label></div>`;
  else inner=`<input id="f_${f.k}" type="${f.t==='num'?'number':f.t||'text'}" ${f.t==='num'?'inputmode="decimal" step="any"':''} ${f.im?`inputmode="${f.im}"`:''} ${f.max?`maxlength="${f.max}"`:''} value="${esc(val)}" placeholder="${esc(f.ph||'')}" autocomplete="off">`;
  return `<div class="fld" data-k="${f.k}"><span class="lab">${esc(lab)}</span>${inner}</div>${f.hint?`<p class="hint" data-h="${f.k}">${esc(f.hint)}</p>`:''}`}
-function readForm(){const v={};for(const f of F.fields){if(f.t==='seg'||f.t==='color'){const r=document.querySelector(`#shBody input[name="f_${f.k}"]:checked`);v[f.k]=r?r.value:''}else if(f.t==='photo'){v[f.k]=F.photo!==undefined?F.photo:((F.val||{})[f.k]||'')}else{const el=$('#f_'+f.k);if(!el)continue;v[f.k]=f.t==='check'?el.checked:f.t==='num'?(parseFloat(el.value)||0):el.value.trim()}}return v}
+function readForm(){const v={};for(const f of F.fields){if(f.t==='seg'||f.t==='color'){const r=document.querySelector(`#shBody input[name="f_${f.k}"]:checked`);v[f.k]=r?r.value:'';if(f.t==='color'&&v[f.k]==='custom')v[f.k]=($('#f_'+f.k+'_c')||{}).value||''}else if(f.t==='photo'){v[f.k]=F.photo!==undefined?F.photo:((F.val||{})[f.k]||'')}else{const el=$('#f_'+f.k);if(!el)continue;v[f.k]=f.t==='check'?el.checked:f.t==='num'?(parseFloat(el.value)||0):el.value.trim()}}return v}
 function refresh(e){const v=readForm();for(const f of F.fields){const box=document.querySelector(`#shBody [data-k="${f.k}"]`);if(!box)continue;const sh=f.show?f.show(v):true;box.hidden=!sh;const hn=document.querySelector(`#shBody [data-h="${f.k}"]`);if(hn)hn.hidden=!sh;
  if(typeof f.l==='function'){const lb=box.querySelector('.lab');if(lb)lb.textContent=f.l(v)}
  if(f.t==='sel'&&typeof f.o==='function'){const el=$('#f_'+f.k),o=f.o(v),sig=o.map(x=>x[0]).join('|');if(el.dataset.sig!==sig){const cv=el.value;el.innerHTML=o.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('');el.value=o.some(x=>x[0]===cv)?cv:(o[0]?.[0]??'');el.dataset.sig=sig}}}
@@ -646,7 +646,7 @@ function refresh(e){const v=readForm();for(const f of F.fields){const box=docume
 function openForm(o){if(!ready)return;clearTimeout(closeT);{const sh=$('#sheet');if(sh.classList.contains('closing')){sh.classList.remove('closing');const b=sh.querySelector('.sh');b.style.animation='none';void b.offsetWidth;b.style.animation=''}}F=o;$('#shTitle').textContent=o.title;$('#shBody').innerHTML=o.fields.map(f=>fieldHTML(f,o.val||{})).join('');$('#shExtra').innerHTML=o.extra||'';$('#shDel').hidden=!o.onDel;$('#shDel').textContent=o.delLabel||'Hapus';$('#shSave').textContent=o.saveLabel||'Simpan';$('#shActs').hidden=!!o.noSave;$('#sheet').hidden=false;$('#sheet .sh').scrollTop=0;refresh();if(o.focus){const i=$('#f_'+o.focus);i&&setTimeout(()=>i.focus(),60)}}
 let closeT;function closeForm(){F=null;const sh=$('#sheet');if(sh.hidden)return;if(RM()){sh.hidden=true;return}sh.classList.add('closing');clearTimeout(closeT);closeT=setTimeout(()=>{sh.hidden=true;sh.classList.remove('closing')},240)}
 async function resizeImg(file){const url=URL.createObjectURL(file);try{const img=new Image();img.src=url;await img.decode();const w=Math.min(720,img.naturalWidth),h=Math.round(img.naturalHeight*w/img.naturalWidth);const cv=document.createElement('canvas');cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);return cv.toDataURL('image/jpeg',.78)}finally{URL.revokeObjectURL(url)}}
-$('#shBody').addEventListener('input',e=>F&&refresh(e));
+$('#shBody').addEventListener('input',e=>{if(e.target.type==='color'){const r=e.target.parentElement.querySelector('input[type=radio]');if(r)r.checked=true;const sp=e.target.parentElement.querySelector('span');if(sp)sp.style.background=e.target.value}F&&refresh(e)});
 $('#shBody').addEventListener('change',async e=>{if(!F)return;if(e.target.id==='f_photo_in'&&e.target.files[0]){try{F.photo=await resizeImg(e.target.files[0]);$('#phPrev').src=F.photo;const r=document.querySelector('#shBody input[name="f_design"][value="photo"]');if(r)r.checked=true}catch(x){toast('Foto tidak bisa dibuka')}}refresh(e)});
 $('#shForm').addEventListener('submit',e=>{e.preventDefault();if(!F)return;const cur=F;const r=F.onSave(readForm());if(typeof r==='string'){toast(r);return}if(F===cur)closeForm()});
 $('#shDel').onclick=()=>{const d=F&&F.onDel;closeForm();d&&d()};
@@ -821,7 +821,7 @@ $('#selbar').addEventListener('click',e=>{const b=e.target.closest('[data-bulk]'
 
 /* ---------- actions ---------- */
 let resetArm=0;
-const dump=()=>{const j={};KINDS.forEach(k=>j[k]=Object.fromEntries(S[k]));return j};
+const dump=()=>{const j={};KINDS.forEach(k=>j[k]=Object.fromEntries(S[k]));if(j.settings&&j.settings.auto){j.settings={...j.settings,auto:{...j.settings.auto}};delete j.settings.auto.pdfPw}return j};
 const ACT={addTx:()=>txForm(),addCard:()=>cardForm(),addBill:()=>billForm(),addBud:()=>budForm(),addGoal:()=>goalForm(),addAsset:()=>assetForm(),addCat:()=>catForm(),cats:catsSheet,
  review:()=>{closeForm();openReview(new Date().getFullYear())},ics:icsExport,prices:()=>{fetchPrices(true);fetchRates();toast('Memperbarui harga…')},
  cardTx:el=>{const c=S.cards.get(el.dataset.id);closeForm();if(!c)return;q=c.name;$('#txQ').value=c.name;location.hash='transaksi'},
@@ -913,7 +913,7 @@ let fetching=false;
 async function fetchInbox(manual){const A=AUTO();if(!A.on||!A.url||!A.token||fetching){if(manual&&!A.url)toast('Isi alamat kotak masuk dulu');return}fetching=true;
  try{const u=A.url+(A.url.includes('?')?'&':'?')+'token='+encodeURIComponent(A.token)+'&since='+(+A.cursor||0);const r=await fetch(u,{cache:'no-store'});const j=await r.json();
   if(!j.ok){if(manual)toast('Kotak masuk menolak: '+(j.error==='token'?'token salah':j.error||'?'));return}
-  await fetchRates();let n=0;(j.items||[]).forEach(it=>{n+=processItem(it)});setAuto({cursor:+j.last||A.cursor,lastSync:Date.now()},true);trimInbox();saveLocal();render();
+  await fetchRates();let n=0;(j.items||[]).forEach(it=>{n+=processItem(it)});n+=await processPdfs();setAuto({cursor:+j.last||A.cursor,lastSync:Date.now()},true);trimInbox();saveLocal();render();
   const q=L('inbox').filter(i=>i.status==='queue').length;if(n||manual)toast(`${n} transaksi otomatis tercatat${q?` · ${q} perlu dicek`:''}`)}
  catch(e){if(manual)toast('Gagal terhubung ke kotak masuk')}finally{fetching=false}}
 function inboxPanel(){const qd=L('inbox').filter(i=>i.status==='queue').sort((a,b)=>b.seq-a.seq);if(!qd.length)return '';
@@ -922,29 +922,102 @@ function afterTx(x,n,pre,t,id){const A=AUTO(),p={};const m=x.merchant;if(!t&&x.t
  if(m&&x.type!=='trf'&&((pre&&pre._inbox)||(t&&t.cat!==x.cat)))p.learn={...A.learn,[normKey(m)]:x.cat};
  if(pre&&pre._inbox){const ib=S.inbox.get(pre._inbox);if(ib)put('inbox',{...ib,status:'done',txId:id},true);if(n.remember&&pre._srcKey&&x.acct){p.map={...A.map,[pre._srcKey]:x.acct};p.trust={...(A.trust||{}),[pre._srcKey]:true}}}
  if(Object.keys(p).length)setAuto(p,true);if(p.map)reprocess(pre._srcKey);render()}
-function appsScript(token){return [
-"// Dompetku — kotak masuk otomatis. Tempel di Extensions > Apps Script pada Google Sheet baru.",
-"var TOKEN = '"+token+"';",
-"// Pengirim email bank yang dibaca (email Outlook di-redirect ke Gmail ini). Tambah/kurangi sesuai bankmu.",
-"var BANK_QUERY = 'newer_than:3d (from:bca.co.id OR from:klikbca.com OR from:dbs.com OR from:bankmandiri.co.id OR from:hsbc.co.id OR from:seabank.co.id OR from:bri.co.id OR from:bni.co.id OR from:jago.com OR from:blubybcadigital.id OR from:gopay.co.id OR from:ovo.id OR from:dana.id)';",
-"function sheet_(){var ss=SpreadsheetApp.getActiveSpreadsheet();return ss.getSheetByName('Inbox')||ss.insertSheet('Inbox');}",
-"function out_(o){return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);}",
-"function clean_(s){s=String(s||'').slice(0,4000);return /^[=+\\-@]/.test(s)?\"'\"+s:s;}",
-"function add_(src,app,text,at){var lock=LockService.getScriptLock();lock.waitLock(15000);try{var s=sheet_();var seq=s.getLastRow()+1;s.appendRow([seq,\"'\"+(at||new Date().toISOString()),src,clean_(app),clean_(text)]);return seq;}finally{lock.releaseLock();}}",
-"function doPost(e){var d={};try{d=JSON.parse(e.postData.contents);}catch(x){d=e.parameter||{};}",
-"  if(d.token!==TOKEN)return out_({ok:false,error:'token'});",
-"  var text=d.text||[d.title,d.subtitle,d.body].filter(function(v){return v;}).join('\\n');",
-"  return out_({ok:true,seq:add_(d.src||'notif',d.app||'',text,d.at)});}",
-"function doGet(e){var p=e.parameter||{};if(p.token!==TOKEN)return out_({ok:false,error:'token'});",
-"  var s=sheet_(),n=s.getLastRow(),since=Number(p.since)||0;if(n<=since)return out_({ok:true,items:[],last:n});",
-"  var start=Math.max(1,since+1),v=s.getRange(start,1,n-start+1,5).getValues();",
-"  return out_({ok:true,last:n,items:v.map(function(r){return{seq:r[0],at:r[1] instanceof Date?r[1].toISOString():String(r[1]),src:r[2],app:r[3],text:String(r[4])};})});}",
-"function scanEmail(){var pr=PropertiesService.getScriptProperties();var seen=JSON.parse(pr.getProperty('SEEN')||'[]');",
-"  GmailApp.search(BANK_QUERY,0,40).forEach(function(t){t.getMessages().forEach(function(m){var id=m.getId();if(seen.indexOf(id)>-1)return;",
-"    add_('email',m.getFrom(),m.getSubject()+'\\n'+m.getPlainBody(),m.getDate().toISOString());seen.push(id);});});",
-"  pr.setProperty('SEEN',JSON.stringify(seen.slice(-800)));}",
-"// Jalankan sekali: pilih fungsi setup lalu Run. Memasang pembaca email tiap 1 menit.",
-"function setup(){ScriptApp.getProjectTriggers().forEach(function(t){ScriptApp.deleteTrigger(t);});ScriptApp.newTrigger('scanEmail').timeBased().everyMinutes(1).create();scanEmail();}"].join('\n')}
+function appsScript(token){return String.raw`// Dompetku — kotak masuk otomatis (notifikasi app + email bank + PDF e-statement)
+var TOKEN = 'TOKEN_HERE';
+
+// Pengirim email yang dibaca. Email Outlook di-redirect ke Gmail ini.
+var SENDERS = [
+  'bca@bca.co.id', 'kartukreditbca@bca.co.id',                         // BCA
+  'dbsindonesia@1bank.dbs.com', 'dbsistatement@dbs.com',                // DBS
+  'banking_notification@mail.hsbc.co.id', 'creditcard-hsbcindonesia@mail.hsbc.co.id', // HSBC
+  'estatement@kartukredit.bri.co.id',                                   // BRI / Tokopedia Card
+  'noreply.livin@bankmandiri.co.id',                                    // Mandiri
+  'danamon.co.id',                                                      // Danamon
+  'noreply@jago.com',                                                   // Jago
+  'no-reply@grab.com', 'grab.com',                                      // Grab
+  'no-reply@invoicing.go-jek.com', 'go-jek.com', 'gojek.com'            // Gojek
+];
+var SKIP_SUBJECT = /promo|diskon|voucher|penawaran|newsletter|special offer|nikmati|undian|kode otp|one[- ]time password|verifikasi/i;
+var BANK_QUERY = 'in:anywhere newer_than:3d (' + SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ')';
+var PDF_FOLDER = 'Dompetku PDF'; // PDF e-statement disimpan sementara di Drive (dihapus otomatis setelah 30 hari)
+
+function sheet_() { var ss = SpreadsheetApp.getActiveSpreadsheet(); return ss.getSheetByName('Inbox') || ss.insertSheet('Inbox'); }
+function folder_() { var it = DriveApp.getFoldersByName(PDF_FOLDER); return it.hasNext() ? it.next() : DriveApp.createFolder(PDF_FOLDER); }
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function clean_(s) { s = String(s || '').slice(0, 4000); return /^[=+\-@]/.test(s) ? "'" + s : s; }
+function add_(src, app, text, at) {
+  var lock = LockService.getScriptLock(); lock.waitLock(15000);
+  try { var s = sheet_(); var seq = s.getLastRow() + 1; s.appendRow([seq, "'" + (at || new Date().toISOString()), src, clean_(app), clean_(text)]); return seq; }
+  finally { lock.releaseLock(); }
+}
+
+// Dipanggil Shortcuts (notifikasi app) — POST JSON {token, app, text}
+function doPost(e) {
+  var d = {}; try { d = JSON.parse(e.postData.contents); } catch (x) { d = e.parameter || {}; }
+  if (d.token !== TOKEN) return out_({ ok: false, error: 'token' });
+  var text = d.text || [d.title, d.subtitle, d.body].filter(function (v) { return v; }).join('\n');
+  return out_({ ok: true, seq: add_(d.src || 'notif', d.app || '', text, d.at) });
+}
+
+// Dipanggil app Dompetku: ambil kiriman baru, atau ambil satu PDF e-statement
+function doGet(e) {
+  var p = e.parameter || {};
+  if (p.token !== TOKEN) return out_({ ok: false, error: 'token' });
+  if (p.pdf) {
+    try {
+      var f = DriveApp.getFileById(p.pdf), ok = false, par = f.getParents();
+      while (par.hasNext()) { if (par.next().getName() === PDF_FOLDER) ok = true; }
+      if (!ok) return out_({ ok: false, error: 'pdf' });
+      return out_({ ok: true, name: f.getName(), b64: Utilities.base64Encode(f.getBlob().getBytes()) });
+    } catch (x) { return out_({ ok: false, error: 'pdf' }); }
+  }
+  var s = sheet_(), n = s.getLastRow(), since = Number(p.since) || 0;
+  if (n <= since) return out_({ ok: true, items: [], last: n });
+  var start = Math.max(1, since + 1), v = s.getRange(start, 1, n - start + 1, 5).getValues();
+  return out_({ ok: true, last: n, items: v.map(function (r) {
+    return { seq: r[0], at: r[1] instanceof Date ? r[1].toISOString() : String(r[1]), src: r[2], app: r[3], text: String(r[4]) };
+  }) });
+}
+
+// Membaca email bank & e-wallet tiap 1 menit (PDF lampiran ikut disimpan)
+function scanEmail() {
+  var pr = PropertiesService.getScriptProperties();
+  var seen = JSON.parse(pr.getProperty('SEEN') || '[]');
+  GmailApp.search(BANK_QUERY, 0, 50).forEach(function (t) {
+    t.getMessages().forEach(function (m) {
+      var id = m.getId(); if (seen.indexOf(id) > -1) return; seen.push(id);
+      var subj = m.getSubject() || ''; if (SKIP_SUBJECT.test(subj)) return;
+      var pdfs = '';
+      m.getAttachments({ includeInlineImages: false }).forEach(function (a) {
+        var nm = a.getName() || 'lampiran.pdf';
+        if (a.getContentType() === 'application/pdf' || /\.pdf$/i.test(nm)) {
+          var f = folder_().createFile(a.copyBlob()).setName(nm);
+          pdfs += '\n[[PDF:' + f.getId() + ':' + nm.replace(/[\]:]/g, '_') + ']]';
+        }
+      });
+      add_('email', m.getFrom(), subj + pdfs + '\n' + m.getPlainBody(), m.getDate().toISOString());
+    });
+  });
+  pr.setProperty('SEEN', JSON.stringify(seen.slice(-1000)));
+}
+
+// Menghapus PDF yang sudah lebih dari 30 hari (jalan sekali sehari)
+function cleanup() {
+  var limit = Date.now() - 30 * 864e5, it = folder_().getFiles();
+  while (it.hasNext()) { var f = it.next(); if (f.getDateCreated().getTime() < limit) f.setTrashed(true); }
+}
+
+// Cek cepat jumlah email bank 3 hari terakhir
+function cek() { Logger.log('Email bank ditemukan: ' + GmailApp.search(BANK_QUERY, 0, 50).length); }
+
+// Jalankan sekali setelah menempel kode: pilih "setup" lalu Run
+function setup() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('scanEmail').timeBased().everyMinutes(1).create();
+  ScriptApp.newTrigger('cleanup').timeBased().everyDays(1).create();
+  folder_(); scanEmail();
+}
+`.replace('TOKEN_HERE',token)}
 function autoSheet(){const A=AUTO();if(!A.token){const tk=b64(crypto.getRandomValues(new Uint8Array(18))).replace(/[^A-Za-z0-9]/g,'').slice(0,24);setAuto({token:tk},true);return autoSheet()}
  const keys=[...new Set([...Object.keys(A.map),...L('inbox').map(i=>i.key)])].filter(k=>k&&k!=='lainnya');
  const log=L('inbox').sort((a,b)=>b.seq-a.seq).slice(0,8);const stl={done:'Tercatat',queue:'Perlu dicek',dup:'Duplikat',ignored:'Diabaikan'};
@@ -954,7 +1027,7 @@ function autoSheet(){const A=AUTO();if(!A.token){const tk=b64(crypto.getRandomVa
  <div class="two"><button class="btn" data-act="autoNow">Ambil sekarang</button><button class="btn" data-act="copyTok">Salin token</button></div>
  <button class="btn" data-act="copyGs">Salin kode Apps Script</button>
  ${keys.length?`<h3 style="font-size:17px;margin-top:6px">Sumber → akun</h3><p class="sm mute" style="margin:-4px 0 0">Dipakai kalau notifikasi/email tidak menyebut 4 digit kartu (misal myBCA).</p>${keys.map(k=>`<label class="fld"><span class="lab">${esc(k)}</span><select data-mapkey="${esc(k)}">${accts().map(([v,l])=>`<option value="${esc(v)}" ${A.map[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>`).join('')}`:''}
- <h3 style="font-size:17px;margin-top:6px">Uji pembaca</h3><textarea id="autoTest" rows="4" placeholder="Tempel teks notifikasi atau email bank di sini"></textarea><button class="btn" data-act="autoTest">Uji</button><pre id="autoOut" class="sm" style="white-space:pre-wrap;margin:0"></pre>
+ ${pwHTML()}<h3 style="font-size:17px;margin-top:6px">Uji pembaca</h3><textarea id="autoTest" rows="4" placeholder="Tempel teks notifikasi atau email bank di sini"></textarea><button class="btn" data-act="autoTest">Uji</button><pre id="autoOut" class="sm" style="white-space:pre-wrap;margin:0"></pre>
  ${log.length?`<h3 style="font-size:17px;margin-top:6px">Riwayat terbaru</h3>${log.map(i=>`<div class="row"><span class="grow1"><b>${esc((i.r&&i.r.amt)?fmC(i.r.amt,i.r.cur||'IDR')+' '+(i.r.merchant||''):String(i.text).slice(0,40))}</b><span>${esc(i.app||i.key)} · ${stl[i.status]||i.status}${i.why?' · '+esc(i.why):''}</span></span>${i.status==='dup'||i.status==='ignored'?`<button class="lnk" data-act="ibForce" data-id="${esc(i.id)}">Catat juga</button>`:''}</div>`).join('')}`:''}
  <details><summary style="font-weight:700;min-height:44px;padding:10px 0;cursor:pointer">Panduan pemasangan</summary><div class="sm" style="line-height:1.6">
  <p><b>A. Kotak masuk (sekali saja, lebih mudah di laptop)</b></p><ol style="padding-left:20px">
@@ -1117,6 +1190,7 @@ function parseText(t){t=String(t||'');if(/\b(OTP|kode verifikasi|one[- ]time pas
  for(const r of RULES){const m=t.match(r.re);if(m){const x=r.f(m,t);if(x&&x.amt>0)return{...x,rule:r.name}}}const g=generic(t);return g&&g.amt>0?{...g,rule:'Pembaca umum'}:null}
 function processItem(it){const id='i'+it.seq;if(S.inbox.has(id))return 0;const text=String(it.text||'');const r=parseText(text);const key=srcKey(it);
  const o={id,seq:+it.seq,at:it.at,app:it.app,src:it.src||'notif',text:text.slice(0,1500),key,r,status:'queue',why:''};
+ const pdfs=pdfIds(text);if(o.src==='email'&&pdfs.length&&!(r&&r.kind==='bill'&&r.amt>0)&&(!r||r.kind==='stmt0'||/e-?statement|lembar\s+tagihan|billing\s+statement|tagihan\s+kartu\s+kredit|credit\s+card\s+statement|estatement/i.test(text.slice(0,400)+' '+(it.app||'')))){o.pdf=pdfs;o.why='Membaca PDF e-statement…';put('inbox',o,true);return 0}
  if(!r){o.status='ignored';o.why='Bukan transaksi';put('inbox',o,true);return 0}
  const A=AUTO();let acct='';if(r.last4){const c=cards().find(c=>String(c.last4||'')===r.last4);if(c)acct=c.id}if(!acct&&A.map[key])acct=A.map[key];o.acct=acct;
  const date=r.date||(it.at?ymd(new Date(it.at)):td());o.date=date;
@@ -1142,6 +1216,7 @@ function processItem(it){const id='i'+it.seq;if(S.inbox.has(id))return 0;const t
  if(est){t.oamt=r.amt;t.ocur=r.cur;t.rate=+(amt/r.amt).toPrecision(6);t.est=true}
  put('tx',t,true);o.status='done';o.txId=t.id;put('inbox',o,true);return 1}
 function ibRec(el){const i=S.inbox.get(el.dataset.id);if(!i)return;const r=i.r||{};const base=st().cur;
+ if(i.pdf&&r.kind!=='bill'){billForm(null,{name:'Tagihan kartu kredit',freq:'once',on:addD(td(),14),cat:'inst',card:(cardByText(i.text,i.app)||{}).id||'',_inbox:i.id});return}
  if(r.kind==='bill'||r.kind==='stmt0'){billForm(null,{name:'Tagihan kartu kredit',amt:r.amt||'',freq:'once',on:r.due||addD(td(),14),cat:'inst',card:r.cardId||'',_inbox:i.id});return}
  let pre={type:r.type==='trf'?'exp':(r.type||'exp'),amt:r.amt||0,cur:r.cur||base,rate:r.cur&&r.cur!==base?(rateFor(r.cur)?+rateFor(r.cur).toPrecision(6):''):'',cat:guessCat(r.merchant,r.type,r.hint),acct:i.acct||'',date:r.date||(i.at?ymd(new Date(i.at)):td()),note:r.merchant||'',merchant:r.merchant||'',_inbox:i.id,_srcKey:i.key,_src:i.app||i.key,remember:true};
  const b=r.type==='exp'||r.kind==='ccpay'?billByAmt(i.amtBase||r.amt,pre.date):null;
@@ -1212,6 +1287,78 @@ function segThumbs(root){(root||document).querySelectorAll('.seg').forEach((sg,i
  const prev=THUMB[key];THUMB[key]=pos;
  if(fresh){if(prev&&!RM()&&prev.join()!==pos.join()){set(prev);void th.offsetWidth;th.classList.remove('noanim');set(pos);th.classList.add('sq')}else{set(pos);requestAnimationFrame(()=>th.classList.remove('noanim'))}}
  else if(th.dataset.p!==pos.join()){set(pos);if(!RM()){th.classList.remove('sq');void th.offsetWidth;th.classList.add('sq')}}th.dataset.p=pos.join()})}
+
+/* ---------- PDF e-statements (read on the phone, password stays here) ---------- */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+let pdfLib=null,LASTPDF=null;
+function loadPdfJs(){if(pdfLib)return Promise.resolve(pdfLib);return new Promise((res,rej)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';
+ s.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';res(pdfLib)};s.onerror=()=>rej(new Error('Pembaca PDF gagal dimuat (cek internet)'));document.head.append(s)})}
+async function pdfOpen(bytes){const lib=await loadPdfJs();const pws=['',...new Set(Object.values(AUTO().pdfPw||{}).map(x=>String(x||'').trim()).filter(Boolean))];
+ for(const pw of pws){try{return await lib.getDocument({data:bytes.slice(0),password:pw||undefined,isEvalSupported:false}).promise}catch(e){if(e&&e.name==='PasswordException')continue;throw e}}
+ const er=new Error('PDF terkunci');er.locked=true;throw er}
+async function pdfRead(doc){const items=[];for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+  tc.items.forEach(i=>{const s=String(i.str||'').trim();if(s)items.push({s,x:i.transform[4],y:i.transform[5]-p*5000,w:i.width||s.length*5})})}
+ const lines=[];items.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const L=lines.find(l=>Math.abs(l.y-i.y)<3);if(L)L.t.push(i);else lines.push({y:i.y,t:[i]})});
+ return{items,text:lines.map(l=>l.t.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ')).join('\n')}}
+function dCands(s){s=String(s||'');const out=[];let m=s.match(/(\d{1,2})\s*([A-Za-z]{3})[A-Za-z]*\.?\s*(\d{4})/);
+ if(m){const mo=MON[m[2].toLowerCase()];if(mo!==undefined)out.push(ymd(new Date(+m[3],mo,+m[1])))}
+ else if((m=s.match(/(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{2,4})/))){const y=+m[3]<100?2000+ +m[3]:+m[3],a=+m[1],b=+m[2];if(b<=12&&a<=31)out.push(ymd(new Date(y,b-1,a)));if(a<=12&&b<=31&&a!==b)out.push(ymd(new Date(y,a-1,b)))}
+ return out}
+function numOf(s){if(s==null)return null;const t=String(s).replace(/([.,])\s+(\d)/g,'$1$2');if(!/rp|idr/i.test(t)&&dCands(t).length)return null;
+ const m=t.match(/(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,}(?:[.,]\d{2})?|\b\d{1,3}\b)/);return m?parseAmt(m[1]):null}
+function vBelow(items,re,kind,excl){const labs=items.filter(i=>re.test(i.s)&&!(excl&&excl.test(i.s))).sort((a,b)=>b.y-a.y);
+ for(const L of labs){const rest=L.s.replace(re,'');if(kind==='date'?dCands(rest).length:(/\d{3}/.test(rest)&&numOf(rest)!=null))return rest;
+  const x0=L.x-30,x1=L.x+Math.max(L.w,40)+30,cx=L.x+L.w/2;
+  const c=items.filter(i=>i!==L&&i.y<L.y-1&&i.y>L.y-95&&(((i.x+i.w/2)>=x0&&(i.x+i.w/2)<=x1)||(cx>=i.x-12&&cx<=i.x+i.w+12))&&(kind==='date'?dCands(i.s).length>0:(/\d/.test(i.s)&&numOf(i.s)!=null))).sort((a,b)=>b.y-a.y);
+  if(c.length){const top=c[0];if(kind==='date')return top.s;return c.filter(i=>Math.abs(i.y-top.y)<2).sort((a,b)=>Math.abs(a.x+a.w/2-cx)-Math.abs(b.x+b.w/2-cx))[0].s}}
+ return null}
+function parseStmtPDF(d){const{items,text}=d;
+ const tot=numOf(vBelow(items,/tagihan\s*(baru|bulan\s*ini)|total\s*tagihan|new\s*(balance|billing)/i,'num',/sebelum|lalu|previous/i));
+ const min=numOf(vBelow(items,/pembayaran\s*minimum|minimum\s*payment/i,'num'));
+ const dueS=vBelow(items,/jatuh\s*tempo|due\s*date/i,'date'),stS=vBelow(items,/tanggal\s*(dicetak|cetak)|statement\s*date|tgl\.?\s*cetak/i,'date');
+ const lim=numOf(vBelow(items,/limit\s*kredit|kredit\s*limit|pagu\s*kredit|combined\s*credit\s*limit/i,'num',/sisa|available|tunai|cash/i));
+ const dc=dCands(dueS),sc=dCands(stS);let due=dc[0]||null,sd=sc[0]||null;
+ if(dc.length&&sc.length){outer:for(const a of sc)for(const b of dc){const g=dd(b,a);if(g>0&&g<=45){sd=a;due=b;break outer}}}
+ const cm=text.match(/\b(\d{4})[\s-]?([\dX]{4})[\s-]?([\dX]{4})[\s-]?(\d{4})\b/i);const last4=cm?cm[4]:l4(text);
+ if(tot==null||!due){const s=stmtParse(text);return s&&s.kind==='bill'?{...s,limit:lim||0,stmt:sd,last4:s.last4||last4,rule:'PDF (teks)'}:null}
+ return{kind:'bill',type:'exp',cur:'IDR',amt:tot,min:min||0,due,stmt:sd,limit:lim||0,last4,merchant:'Tagihan kartu kredit',conf:2,rule:'PDF e-statement'}}
+function stmtCard(r,text,app){let c=r.last4?liaCards().find(x=>String(x.last4||'')===r.last4):null;if(!c)c=cardByText(text,app);return c||null}
+function makeStmtBill(c,r,date){const due=r.due||addD(date,18),bid='st_'+c.id+'_'+due,ex=S.bills.get(bid);
+ put('bills',{...(ex||{}),id:bid,name:'Tagihan '+c.name+' '+fD(due,{month:'short',year:'numeric'}),amt:r.amt,freq:'once',on:due,cat:'inst',acct:'',card:c.id,paid:ex?ex.paid||[]:[],paidAmt:ex?+ex.paidAmt||0:0,since:'',minPay:r.min||0,issued:ex?ex.issued:(r.stmt||date),auto:true},true);
+ if(c.kind==='credit'&&+c.due!==pd(due).getDate())put('cards',{...S.cards.get(c.id),due:pd(due).getDate()},true);
+ let note='';if(r.limit&&c.kind==='credit'){const root=S.cards.get(lgRoot(c));if(root&&+root.limit!==r.limit){put('cards',{...root,limit:r.limit},true);note=' · limit diperbarui ke '+fm(r.limit,1)}}
+ return{bid,ex,note}}
+const pdfIds=t=>[...String(t||'').matchAll(/\[\[PDF:([A-Za-z0-9_-]+):([^\]]*)\]\]/g)].map(m=>({id:m[1],name:m[2]}));
+async function processPdfs(){const A=AUTO();if(!A.url||!A.token)return 0;let n=0;
+ const q=L('inbox').filter(i=>i.status==='queue'&&i.pdf&&i.pdf.length&&/^(Membaca PDF|PDF)/.test(i.why||''));
+ for(const o of q){let res=null,locked=false,failed=false,parsed=null;
+  for(const p of o.pdf){try{const u=A.url+(A.url.includes('?')?'&':'?')+'token='+encodeURIComponent(A.token)+'&pdf='+encodeURIComponent(p.id);
+    const j=await (await fetch(u,{cache:'no-store'})).json();if(!j.ok){failed=true;continue}
+    const bin=atob(j.b64),bytes=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)bytes[k]=bin.charCodeAt(k);
+    const doc=await pdfOpen(bytes);const d=await pdfRead(doc);parsed=parseStmtPDF(d);if(parsed){res={r:parsed,text:d.text};break}}
+   catch(e){if(e.locked)locked=true;else failed=true}}
+  const cur=S.inbox.get(o.id)||o;
+  if(res){const c=stmtCard(res.r,res.text+' '+cur.text,cur.app);const date=cur.at?ymd(new Date(cur.at)):td();
+   if(!c){put('inbox',{...cur,r:{...res.r,cardId:''},why:'Tagihan '+fm(res.r.amt)+': pilih kartunya'},true);continue}
+   const b=makeStmtBill(c,res.r,date);put('inbox',{...cur,r:res.r,status:b.ex?'dup':'done',billId:b.bid,why:'Tagihan '+c.name+' '+fm(res.r.amt)+', jatuh tempo '+fD(res.r.due)+b.note},true);if(!b.ex)n++}
+  else put('inbox',{...cur,why:locked?'PDF terkunci: isi password di Pencatatan otomatis':'PDF tidak terbaca otomatis: isi nominalnya'},true)}
+ if(q.length){saveLocal();render()}return n}
+const PW_BANKS=['BCA','DBS','HSBC','BRI / Tokopedia Card','Mandiri','Danamon','CIMB Niaga','OCBC','Lainnya'];
+function pwHTML(){const pw=AUTO().pdfPw||{};return `<h3 style="font-size:17px;margin-top:6px">Password PDF e-statement</h3><p class="sm mute" style="margin:-4px 0 0">Disimpan hanya di HP ini, tidak dikirim ke Google dan tidak ikut di file cadangan. Isi yang kamu pakai saja.</p>
+ <div class="two">${PW_BANKS.map((b,i)=>`<label class="fld" style="margin:0"><span class="lab">${esc(b)}</span><input id="pw_${i}" type="password" autocomplete="off" value="${esc(pw[b]||'')}" placeholder="—"></label>`).join('')}</div>
+ <button class="btn" data-act="pdfPwSave">Simpan password</button>
+ <label class="btn" style="text-align:center;cursor:pointer">Uji PDF e-statement…<input type="file" id="pdfTest" accept="application/pdf,.pdf" hidden></label>`}
+document.addEventListener('change',async e=>{if(e.target.id!=='pdfTest'||!e.target.files[0])return;const out=$('#autoOut');out.textContent='Membaca PDF…';
+ try{const bytes=new Uint8Array(await e.target.files[0].arrayBuffer());const d=await pdfRead(await pdfOpen(bytes));const r=parseStmtPDF(d);
+  if(!r){out.textContent='PDF terbuka, tapi nominal tagihan/jatuh tempo tidak ketemu.';LASTPDF=null;return}
+  const c=stmtCard(r,d.text,'');LASTPDF={r,c:c&&c.id};
+  out.innerHTML='';out.textContent=[`Pembaca: ${r.rule}`,`Tagihan: ${fm(r.amt)}`,r.min?`Minimum: ${fm(r.min)}`:'',`Jatuh tempo: ${fD(r.due,{day:'numeric',month:'long',year:'numeric'})}`,r.stmt?`Tanggal cetak: ${fD(r.stmt,{day:'numeric',month:'long',year:'numeric'})}`:'',r.limit?`Limit gabungan: ${fm(r.limit)}`:'',`Kartu: ${r.last4?'•••• '+r.last4:'?'}${c?' → '+c.name:' (belum cocok dengan kartu di Dompet)'}`].filter(Boolean).join('\n');
+  const b=document.createElement('button');b.className='btn pri';b.style.marginTop='10px';b.dataset.act='pdfMake';b.textContent='Catat sebagai tagihan';out.after(b)}
+ catch(err){out.textContent=err.locked?'PDF terkunci. Isi password bank-nya di atas, tekan Simpan password, lalu coba lagi.':'Gagal membaca PDF: '+(err.message||err)}e.target.value=''});
+Object.assign(ACT,{pdfPwSave:()=>{const pw={};PW_BANKS.forEach((b,i)=>{const v=($('#pw_'+i)||{}).value;if(v)pw[b]=v});setAuto({pdfPw:pw},true);
+  L('inbox').filter(i=>i.status==='queue'&&i.pdf&&/^PDF/.test(i.why||'')).forEach(i=>put('inbox',{...i,why:'Membaca PDF e-statement…'},true));toast('Password disimpan di HP ini');processPdfs()},
+ pdfMake:()=>{if(!LASTPDF)return;const{r}=LASTPDF;const c=LASTPDF.c&&S.cards.get(LASTPDF.c);closeForm();
+  if(c){const b=makeStmtBill(c,r,r.stmt||td());render();toast('Tagihan '+c.name+' '+fm(r.amt)+' dicatat'+b.note)}else billForm(null,{name:'Tagihan kartu kredit',amt:r.amt,freq:'once',on:r.due,cat:'inst',card:''})}});
 
 /* ---------- start ---------- */
 loadLocal();ready=true;route();
