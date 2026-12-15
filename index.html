@@ -1296,32 +1296,12 @@ function loadPdfJs(){if(pdfLib)return Promise.resolve(pdfLib);return new Promise
 async function pdfOpen(bytes){const lib=await loadPdfJs();const pws=['',...new Set(Object.values(AUTO().pdfPw||{}).map(x=>String(x||'').trim()).filter(Boolean))];
  for(const pw of pws){try{return await lib.getDocument({data:bytes.slice(0),password:pw||undefined,isEvalSupported:false}).promise}catch(e){if(e&&e.name==='PasswordException')continue;throw e}}
  const er=new Error('PDF terkunci');er.locked=true;throw er}
-async function pdfRead(doc){const items=[];for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
-  tc.items.forEach(i=>{const s=String(i.str||'').trim();if(s)items.push({s,x:i.transform[4],y:i.transform[5]-p*5000,w:i.width||s.length*5})})}
- const lines=[];items.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const L=lines.find(l=>Math.abs(l.y-i.y)<3);if(L)L.t.push(i);else lines.push({y:i.y,t:[i]})});
- return{items,text:lines.map(l=>l.t.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' ')).join('\n')}}
 function dCands(s){s=String(s||'');const out=[];let m=s.match(/(\d{1,2})\s*([A-Za-z]{3})[A-Za-z]*\.?\s*(\d{4})/);
  if(m){const mo=MON[m[2].toLowerCase()];if(mo!==undefined)out.push(ymd(new Date(+m[3],mo,+m[1])))}
  else if((m=s.match(/(\d{1,2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{2,4})/))){const y=+m[3]<100?2000+ +m[3]:+m[3],a=+m[1],b=+m[2];if(b<=12&&a<=31)out.push(ymd(new Date(y,b-1,a)));if(a<=12&&b<=31&&a!==b)out.push(ymd(new Date(y,a-1,b)))}
  return out}
 function numOf(s){if(s==null)return null;const t=String(s).replace(/([.,])\s+(\d)/g,'$1$2');if(!/rp|idr/i.test(t)&&dCands(t).length)return null;
  const m=t.match(/(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{2})?|\d{4,}(?:[.,]\d{2})?|\b\d{1,3}\b)/);return m?parseAmt(m[1]):null}
-function vBelow(items,re,kind,excl){const labs=items.filter(i=>re.test(i.s)&&!(excl&&excl.test(i.s))).sort((a,b)=>b.y-a.y);
- for(const L of labs){const rest=L.s.replace(re,'');if(kind==='date'?dCands(rest).length:(/\d{3}/.test(rest)&&numOf(rest)!=null))return rest;
-  const x0=L.x-30,x1=L.x+Math.max(L.w,40)+30,cx=L.x+L.w/2;
-  const c=items.filter(i=>i!==L&&i.y<L.y-1&&i.y>L.y-95&&(((i.x+i.w/2)>=x0&&(i.x+i.w/2)<=x1)||(cx>=i.x-12&&cx<=i.x+i.w+12))&&(kind==='date'?dCands(i.s).length>0:(/\d/.test(i.s)&&numOf(i.s)!=null))).sort((a,b)=>b.y-a.y);
-  if(c.length){const top=c[0];if(kind==='date')return top.s;return c.filter(i=>Math.abs(i.y-top.y)<2).sort((a,b)=>Math.abs(a.x+a.w/2-cx)-Math.abs(b.x+b.w/2-cx))[0].s}}
- return null}
-function parseStmtPDF(d){const{items,text}=d;
- const tot=numOf(vBelow(items,/tagihan\s*(baru|bulan\s*ini)|total\s*tagihan|new\s*(balance|billing)/i,'num',/sebelum|lalu|previous/i));
- const min=numOf(vBelow(items,/pembayaran\s*minimum|minimum\s*payment/i,'num'));
- const dueS=vBelow(items,/jatuh\s*tempo|due\s*date/i,'date'),stS=vBelow(items,/tanggal\s*(dicetak|cetak)|statement\s*date|tgl\.?\s*cetak/i,'date');
- const lim=numOf(vBelow(items,/limit\s*kredit|kredit\s*limit|pagu\s*kredit|combined\s*credit\s*limit/i,'num',/sisa|available|tunai|cash/i));
- const dc=dCands(dueS),sc=dCands(stS);let due=dc[0]||null,sd=sc[0]||null;
- if(dc.length&&sc.length){outer:for(const a of sc)for(const b of dc){const g=dd(b,a);if(g>0&&g<=45){sd=a;due=b;break outer}}}
- const cm=text.match(/\b(\d{4})[\s-]?([\dX]{4})[\s-]?([\dX]{4})[\s-]?(\d{4})\b/i);const last4=cm?cm[4]:l4(text);
- if(tot==null||!due){const s=stmtParse(text);return s&&s.kind==='bill'?{...s,limit:lim||0,stmt:sd,last4:s.last4||last4,rule:'PDF (teks)'}:null}
- return{kind:'bill',type:'exp',cur:'IDR',amt:tot,min:min||0,due,stmt:sd,limit:lim||0,last4,merchant:'Tagihan kartu kredit',conf:2,rule:'PDF e-statement'}}
 function stmtCard(r,text,app){let c=r.last4?liaCards().find(x=>String(x.last4||'')===r.last4):null;if(!c)c=cardByText(text,app);return c||null}
 function makeStmtBill(c,r,date){const due=r.due||addD(date,18),bid='st_'+c.id+'_'+due,ex=S.bills.get(bid);
  put('bills',{...(ex||{}),id:bid,name:'Tagihan '+c.name+' '+fD(due,{month:'short',year:'numeric'}),amt:r.amt,freq:'once',on:due,cat:'inst',acct:'',card:c.id,paid:ex?ex.paid||[]:[],paidAmt:ex?+ex.paidAmt||0:0,since:'',minPay:r.min||0,issued:ex?ex.issued:(r.stmt||date),auto:true},true);
@@ -1348,9 +1328,9 @@ function pwHTML(){const pw=AUTO().pdfPw||{};return `<h3 style="font-size:17px;ma
  <div class="two">${PW_BANKS.map((b,i)=>`<label class="fld" style="margin:0"><span class="lab">${esc(b)}</span><input id="pw_${i}" type="password" autocomplete="off" value="${esc(pw[b]||'')}" placeholder="—"></label>`).join('')}</div>
  <button class="btn" data-act="pdfPwSave">Simpan password</button>
  <label class="btn" style="text-align:center;cursor:pointer">Uji PDF e-statement…<input type="file" id="pdfTest" accept="application/pdf,.pdf" hidden></label>`}
-document.addEventListener('change',async e=>{if(e.target.id!=='pdfTest'||!e.target.files[0])return;const out=$('#autoOut');out.textContent='Membaca PDF…';
+document.addEventListener('change',async e=>{if(e.target.id!=='pdfTest'||!e.target.files[0])return;const out=$('#autoOut');out.textContent='Membaca PDF… (PDF berupa gambar bisa butuh 10–30 detik)';document.querySelectorAll('#autoOut~button').forEach(b=>b.remove());
  try{const bytes=new Uint8Array(await e.target.files[0].arrayBuffer());const d=await pdfRead(await pdfOpen(bytes));const r=parseStmtPDF(d);
-  if(!r){out.textContent='PDF terbuka, tapi nominal tagihan/jatuh tempo tidak ketemu.';LASTPDF=null;return}
+  if(!r){LASTPDF=null;out.textContent='PDF terbuka, tapi nominal tagihan/jatuh tempo tidak ketemu.\n\nDiagnostik ('+(d.ocr?'dibaca dari gambar/OCR':'teks PDF')+', '+d.segs.length+' potongan teks):\n'+d.text.slice(0,700);const b=document.createElement('button');b.className='btn';b.style.marginTop='10px';b.textContent='Salin diagnostik';b.onclick=async()=>{try{await navigator.clipboard.writeText(out.textContent);toast('Disalin. Kirim ke Claude untuk diperbaiki.')}catch(x){toast('Salin manual dari kotak di atas')}};out.after(b);return}
   const c=stmtCard(r,d.text,'');LASTPDF={r,c:c&&c.id};
   out.innerHTML='';out.textContent=[`Pembaca: ${r.rule}`,`Tagihan: ${fm(r.amt)}`,r.min?`Minimum: ${fm(r.min)}`:'',`Jatuh tempo: ${fD(r.due,{day:'numeric',month:'long',year:'numeric'})}`,r.stmt?`Tanggal cetak: ${fD(r.stmt,{day:'numeric',month:'long',year:'numeric'})}`:'',r.limit?`Limit gabungan: ${fm(r.limit)}`:'',`Kartu: ${r.last4?'•••• '+r.last4:'?'}${c?' → '+c.name:' (belum cocok dengan kartu di Dompet)'}`].filter(Boolean).join('\n');
   const b=document.createElement('button');b.className='btn pri';b.style.marginTop='10px';b.dataset.act='pdfMake';b.textContent='Catat sebagai tagihan';out.after(b)}
@@ -1359,6 +1339,51 @@ Object.assign(ACT,{pdfPwSave:()=>{const pw={};PW_BANKS.forEach((b,i)=>{const v=(
   L('inbox').filter(i=>i.status==='queue'&&i.pdf&&/^PDF/.test(i.why||'')).forEach(i=>put('inbox',{...i,why:'Membaca PDF e-statement…'},true));toast('Password disimpan di HP ini');processPdfs()},
  pdfMake:()=>{if(!LASTPDF)return;const{r}=LASTPDF;const c=LASTPDF.c&&S.cards.get(LASTPDF.c);closeForm();
   if(c){const b=makeStmtBill(c,r,r.stmt||td());render();toast('Tagihan '+c.name+' '+fm(r.amt)+' dicatat'+b.note)}else billForm(null,{name:'Tagihan kartu kredit',amt:r.amt,freq:'once',on:r.due,cat:'inst',card:''})}});
+
+/* ---------- PDF reader v2: word-level PDFs + scanned PDFs (OCR) ---------- */
+const TESS='https://cdn.jsdelivr.net/npm/';
+let tessLoad=null;
+function loadTess(){if(tessLoad)return tessLoad;tessLoad=new Promise((res,rej)=>{const s=document.createElement('script');s.src=TESS+'tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=()=>res(window.Tesseract);s.onerror=()=>{tessLoad=null;rej(new Error('Pembaca gambar (OCR) gagal dimuat'))};document.head.append(s)});return tessLoad}
+function buildSegs(items){const lines=[];items.slice().sort((a,b)=>b.y-a.y||a.x-b.x).forEach(i=>{const L=lines.find(l=>Math.abs(l.y-i.y)<3);if(L)L.t.push(i);else lines.push({y:i.y,t:[i]})});
+ const segs=[];lines.forEach(l=>{l.t.sort((a,b)=>a.x-b.x);let cur=null;
+  l.t.forEach(i=>{const cw=Math.max(1.5,i.w/Math.max(1,i.s.length));
+   if(cur){const gap=i.x-cur.end;if(gap<cw*1.6){if(gap>cw*0.3){cur.s+=' ';cur.xs.push(cur.end)}}else{segs.push(cur);cur=null}}
+   if(!cur)cur={s:'',xs:[],y:l.y,cw};for(let k=0;k<i.s.length;k++){cur.s+=i.s[k];cur.xs.push(i.x+i.w*k/i.s.length)}cur.end=i.x+i.w;cur.cw=cw});
+  if(cur)segs.push(cur)});
+ return segs}
+async function pdfRead(doc){const items=[];for(let p=1;p<=Math.min(doc.numPages,4);p++){const pg=await doc.getPage(p);const tc=await pg.getTextContent();
+  tc.items.forEach(i=>{const s=String(i.str||'');if(s.trim())items.push({s,x:i.transform[4],y:i.transform[5]-p*5000,w:i.width||s.length*5})})}
+ let ocr=false;
+ if(items.filter(i=>/[A-Za-z]{3}/.test(i.s)).length<15){ocr=true;const T=await loadTess();
+  const w=await T.createWorker('eng',1,{workerPath:TESS+'tesseract.js@5.1.1/dist/worker.min.js',corePath:TESS+'tesseract.js-core@5.1.1',langPath:TESS+'@tesseract.js-data/eng@1.0.0/4.0.0_best_int'});
+  try{for(let p=1;p<=Math.min(doc.numPages,3);p++){const pg=await doc.getPage(p);const sc=2.2,vp=pg.getViewport({scale:sc});const cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;
+    await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;const{data}=await w.recognize(cv);
+    (data.words||[]).forEach(d=>{const s=String(d.text||'').trim();if(s)items.push({s,x:d.bbox.x0/sc,y:-d.bbox.y0/sc-p*5000,w:(d.bbox.x1-d.bbox.x0)/sc})})}}
+  finally{await w.terminate()}}
+ const segs=buildSegs(items);const byLine=[];segs.forEach(s=>{const L=byLine.find(l=>Math.abs(l.y-s.y)<3);if(L)L.s.push(s);else byLine.push({y:s.y,s:[s]})});
+ return{items,segs,ocr,text:byLine.map(l=>l.s.map(x=>x.s).join('   ')).join('\n')}}
+const NUM_TOK=/(?:\d{1,3}(?:[.,]\s?\d{3})+(?:[.,]\d{2})?|\d{4,}(?:[.,]\d{2})?|\b\d\b)(?!\s*[-\/]\s*\d)/g;
+const DATE_TOK=/\d{1,2}\s*[-\/.]\s*\d{1,2}\s*[-\/.]\s*\d{2,4}|\d{1,2}\s*[A-Za-z]{3}[A-Za-z]*\.?\s*\d{4}/g;
+function toks(seg,kind){const re=new RegExp(kind==='date'?DATE_TOK.source:NUM_TOK.source,'g');const out=[];let m;
+ while((m=re.exec(seg.s))){const t=m[0];if(kind==='num'&&dCands(t).length)continue;const a=seg.xs[m.index],b=seg.xs[m.index+t.length-1]+seg.cw;out.push({t,cx:(a+b)/2,y:seg.y})}return out}
+function findLabels(segs,re,excl){const out=[];segs.forEach(sg=>{const r=new RegExp(re.source,'ig');let m;while((m=r.exec(sg.s))){const ctx=sg.s.slice(Math.max(0,m.index-25),m.index+m[0].length);if(excl&&excl.test(ctx))continue;
+  out.push({y:sg.y,x0:sg.xs[m.index],x1:sg.xs[m.index+m[0].length-1]+sg.cw,seg:sg,end:m.index+m[0].length})}});return out.sort((a,b)=>b.y-a.y)}
+function valueFor(segs,re,kind,excl){for(const L of findLabels(segs,re,excl)){const cx=(L.x0+L.x1)/2,w0=L.x0-35,w1=L.x1+35;
+  const below=[];segs.forEach(s=>{if(s.y<L.y-1&&s.y>L.y-100)toks(s,kind).forEach(t=>{if(t.cx>=w0&&t.cx<=w1)below.push(t)})});
+  if(below.length){below.sort((a,b)=>(b.y-a.y)||Math.abs(a.cx-cx)-Math.abs(b.cx-cx));return below[0].t}
+  const same=[];segs.forEach(s=>{if(Math.abs(s.y-L.y)<3)toks(s,kind).forEach(t=>{if(t.cx>L.x1)same.push(t)})});
+  if(same.length){same.sort((a,b)=>a.cx-b.cx);return same[0].t}}
+ return null}
+function parseStmtPDF(d){const{segs,text}=d;const v=(re,k,ex)=>valueFor(segs,re,k,ex);
+ const tot=numOf(v(/tagihan\s*baru|new\s*balance|total\s*new\s*billing|new\s*billing/,'num',/sebelum|lalu|previous/i)??v(/tagihan\s*bulan\s*ini/,'num')??v(/total\s*tagihan/,'num',/sebelum|lalu|previous/i));
+ const min=numOf(v(/pembayaran\s*minimum|minimum\s*payment/,'num'));
+ const dueS=v(/jatuh\s*tempo|due\s*date/,'date'),stS=v(/tanggal\s*(?:dicetak|cetak)|statement\s*date|tgl\.?\s*cetak/,'date');
+ const lim=numOf(v(/limit\s*kredit|kredit\s*limit|pagu\s*kredit|combined\s*credit\s*limit/,'num',/sisa|available|tunai|cash/i));
+ const dc=dCands(dueS),sc=dCands(stS);let due=dc[0]||null,sd=sc[0]||null;
+ if(dc.length&&sc.length){outer:for(const a of sc)for(const b of dc){const g=dd(b,a);if(g>0&&g<=45){sd=a;due=b;break outer}}}
+ const cm=text.match(/\b(\d{4})[\s-]?([\dX]{2}[\dX]{2})[\s-]?([\dX]{4})[\s-]?(\d{4})\b/i);const last4=cm?cm[4]:l4(text);
+ if(tot==null||!due){const s=stmtParse(text);return s&&s.kind==='bill'?{...s,limit:lim||0,stmt:sd,last4:s.last4||last4,rule:'PDF (teks)'+(d.ocr?' · OCR':'')}:null}
+ return{kind:'bill',type:'exp',cur:'IDR',amt:tot,min:min||0,due,stmt:sd,limit:lim||0,last4,merchant:'Tagihan kartu kredit',conf:2,rule:'PDF e-statement'+(d.ocr?' · dibaca dari gambar (OCR)':'')}}
 
 /* ---------- start ---------- */
 loadLocal();ready=true;route();
