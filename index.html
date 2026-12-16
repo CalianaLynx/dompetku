@@ -971,10 +971,11 @@ function add_(src, app, text, at) {
 
 // Dipanggil Shortcuts (notifikasi app) — POST JSON {token, app, text}
 function doPost(e) {
-  var d = {}; try { d = JSON.parse(e.postData.contents); } catch (x) { d = e.parameter || {}; }
-  if (d.token !== TOKEN) return out_({ ok: false, error: 'token' });
-  var text = d.text || [d.title, d.subtitle, d.body].filter(function (v) { return v; }).join('\n');
-  return out_({ ok: true, seq: add_(d.src || 'notif', d.app || '', text, d.at) });
+  var p = e.parameter || {}, d = {}, raw = (e.postData && e.postData.contents) || '';
+  try { d = JSON.parse(raw) || {}; } catch (x) { d = {}; if (raw && !p.text && !p.body) d.text = String(raw); }
+  if ((d.token || p.token) !== TOKEN) return out_({ ok: false, error: 'token' });
+  var text = d.text || p.text || [d.title || p.title, d.subtitle, d.body || p.body].filter(function (v) { return v; }).join('\n');
+  return out_({ ok: true, seq: add_(d.src || p.src || 'notif', d.app || p.app || '', text, d.at) });
 }
 
 // Dipanggil app Dompetku: ambil kiriman baru, atau ambil satu PDF e-statement
@@ -1036,6 +1037,47 @@ function setup() {
   folder_(); scanEmail();
 }
 `.replace('TOKEN_HERE',token)}
+/* ---------- notification apps & keywords ---------- */
+const PRESET_APPS=[['myBCA','Rp',''],["Livin' by Mandiri",'Rp',''],['SeaBank','Rp','promo'],['digibank','Rp, IDR','promo'],['HSBC','Rp, IDR','promo'],['BRImo','Rp','promo'],['Jago','Rp','promo'],['blu','Rp','promo'],
+ ['Gojek','ditahan, dibatal, gak jadi, kembalikan, selesai, udah sampai','promo, diskon, voucher'],['Grab','on hold, cancel, dibatalkan, completed, arrived, selesai','promo, diskon, voucher'],
+ ['GoPay','Rp','promo, cashback, voucher'],['OVO','Rp','promo, cashback, voucher'],['DANA','Rp','promo, cashback, voucher'],['ShopeePay','Rp','promo, cashback, voucher'],['Flazz','Rp','']];
+const kwList=s=>String(s||'').split(/[,\n]/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+const appRules=()=>AUTO().apps||[];
+function appRuleFor(app){const k=normKey(app);return k?appRules().find(a=>normKey(a.name)===k):null}
+function kwCheck(rule,text){const t=String(text||'').toLowerCase();const ex=kwList(rule.exc).find(w=>t.includes(w));if(ex)return'mengandung "'+ex+'" (dikecualikan)';const inc=kwList(rule.inc);if(inc.length&&!inc.some(w=>t.includes(w)))return'tidak ada kata kunci '+rule.name;return''}
+function appURL(name){const A=AUTO();if(!A.url)return'';return A.url+(A.url.includes('?')?'&':'?')+'token='+encodeURIComponent(A.token)+'&app='+encodeURIComponent(name)}
+function appsHTML(){const l=appRules();return `<h3 style="font-size:17px;margin-top:6px">Aplikasi notifikasi</h3><p class="sm mute" style="margin:-4px 0 0">Atur kata kunci tiap app di sini, jadi automation di Shortcuts tidak perlu filter.</p>
+ ${l.length?`<div class="panel" style="padding:4px 14px">${l.map(a=>`<button class="row" data-act="appEdit" data-id="${esc(a.id)}"><span class="dot" style="font-size:12px">${esc(a.name.slice(0,2))}</span><span class="grow1"><b>${esc(a.name)}</b><span>${kwList(a.inc).length?esc(kwList(a.inc).join(', ')):'semua notifikasi'}${kwList(a.exc).length?' · kecuali '+esc(kwList(a.exc).join(', ')):''}</span></span><span class="sm mute">${AUTO().map[normKey(a.name)]?esc(accName(AUTO().map[normKey(a.name)])):''}</span></button>`).join('')}</div>`:''}
+ <button class="btn" data-act="appAdd">+ Tambah aplikasi</button>`}
+function appPick(){closeForm();const have=new Set(appRules().map(a=>normKey(a.name)));const ps=PRESET_APPS.filter(p=>!have.has(normKey(p[0])));
+ openForm({title:'Pilih aplikasi',noSave:true,fields:[],extra:`<div class="mchk" style="margin-bottom:12px">${ps.map(p=>`<button class="chip" data-act="appNew" data-name="${esc(p[0])}" style="min-height:40px;padding:8px 14px">${esc(p[0])}</button>`).join('')}</div><button class="btn" data-act="appNew" data-name="">App lain…</button>`})}
+function appForm(a,preset){const isNew=!a;const pr=preset!=null?PRESET_APPS.find(p=>p[0]===preset):null;
+ a=a||{id:gid(),name:preset||'',inc:pr?pr[1]:'Rp',exc:pr?pr[2]:''};const A=AUTO();const key=normKey(a.name);
+ closeForm();openForm({title:isNew?'Tambah aplikasi':a.name,val:{name:a.name,inc:a.inc,exc:a.exc,acct:A.map[key]||''},focus:isNew&&!preset?'name':null,fields:[
+  {k:'name',t:'text',l:'Nama app (sama seperti di iPhone)',ph:'misal myBCA'},
+  {k:'inc',t:'text',l:'Catat kalau notifikasi mengandung salah satu kata',ph:'Rp, berhasil',hint:'Pisahkan dengan koma. Kosongkan untuk memproses semua notifikasi app ini.'},
+  {k:'exc',t:'text',l:'Abaikan kalau mengandung',ph:'promo, cashback'},
+  {k:'acct',t:'sel',l:'Akun default',o:()=>[['','Otomatis (dari 4 digit kartu / tanya)'],...accts()],hint:'Dipakai kalau notifikasinya tidak menyebut kartu, misalnya myBCA.'}],
+  saveLabel:'Simpan',
+  extra:`${A.url?`<div class="panel" style="margin-top:12px;padding:12px 14px"><b>Pasang di Shortcuts</b>
+   <ol class="sm" style="padding-left:20px;line-height:1.6;margin:8px 0">
+   <li>Ketuk <b>Salin URL</b> di bawah.</li>
+   <li>Buka Shortcuts → <b>Automation</b> → <b>+</b> → <b>Notification</b> → pilih app <b>${esc(a.name||'ini')}</b>. Tidak perlu isi filter kata. Pilih <b>Run Immediately</b>.</li>
+   <li>Tambah aksi <b>Get Contents of URL</b>, tempel URL. Ketuk <b>Show More</b>: Method <b>POST</b>, Request Body <b>JSON</b>.</li>
+   <li>Tambah 2 field teks: <b>title</b> = Shortcut Input → <b>Title</b>, dan <b>body</b> = Shortcut Input → <b>Body</b>.</li>
+   <li>Selesai. Kirim notifikasi uji atau tunggu transaksi berikutnya.</li></ol>
+   <div class="two"><button class="btn pri" data-act="appCopy" data-name="${esc(a.name)}">Salin URL</button><a class="btn" href="shortcuts://" style="text-align:center;text-decoration:none">Buka Shortcuts</a></div>
+   <p class="sm mute" style="margin:8px 0 0">URL ini berisi token. Simpan hanya di Shortcuts-mu sendiri, jangan dibagikan.</p></div>`:`<p class="sm mute" style="margin-top:12px">Isi dulu alamat kotak masuk (Web App URL) di Pencatatan otomatis supaya URL Shortcuts bisa dibuat.</p>`}
+   <h3 style="font-size:16px;margin:14px 0 4px">Uji kata kunci</h3><textarea id="kwTest" rows="3" placeholder="Tempel teks notifikasi dari app ini"></textarea><button class="btn" data-act="kwTest">Uji</button><pre id="kwOut" class="sm" style="white-space:pre-wrap;margin:0"></pre>`,
+  onSave:n=>{const name=String(n.name||'').trim();if(!name)return'Isi nama app-nya';const k=normKey(name);const others=appRules().filter(x=>x.id!==a.id);if(others.some(x=>normKey(x.name)===k))return'App ini sudah ada';
+   const apps=[...others,{id:a.id,name,inc:n.inc||'',exc:n.exc||''}].sort((x,y)=>x.name.localeCompare(y.name));const A2=AUTO();const map={...A2.map},trust={...(A2.trust||{})};if(n.acct){map[k]=n.acct;trust[k]=true}else delete map[k];
+   setAuto({apps,map,trust},true);toast(name+' disimpan');setTimeout(()=>appForm(apps.find(x=>x.id===a.id)),320)},
+  onDel:!isNew&&(()=>{const apps=appRules().filter(x=>x.id!==a.id);setAuto({apps},true);toast(a.name+' dihapus dari daftar');setTimeout(autoSheet,320)})})}
+Object.assign(ACT,{appAdd:appPick,appNew:el=>appForm(null,el.dataset.name),appEdit:el=>{const a=appRules().find(x=>x.id===el.dataset.id);a&&appForm(a)},
+ appCopy:async el=>{const u=appURL(el.dataset.name);try{await navigator.clipboard.writeText(u);toast('URL '+el.dataset.name+' disalin')}catch(e){$('#kwTest').value=u;toast('Salin manual dari kotak uji')}},
+ kwTest:()=>{const v=readForm();const rule={name:v.name||'app ini',inc:v.inc,exc:v.exc};const t=$('#kwTest').value;const why=kwCheck(rule,t);const r=parseText(t)||parseText((v.name||'')+'\n'+t);
+  $('#kwOut').textContent=why?'✕ Diabaikan: '+why:'✓ Lolos kata kunci'+(r?` → ${r.type==='inc'?'masuk':'keluar'} ${fmC(r.amt,r.cur)}${r.merchant?' · '+r.merchant:''}`:HOLD_RE.test(t)?' → dana ditahan':CANCEL_RE.test(t)?' → pesanan batal':' → tapi tidak terbaca sebagai transaksi')}});
+
 function autoSheet(){const A=AUTO();if(!A.token){const tk=b64(crypto.getRandomValues(new Uint8Array(18))).replace(/[^A-Za-z0-9]/g,'').slice(0,24);setAuto({token:tk},true);return autoSheet()}
  const keys=[...new Set([...Object.keys(A.map),...L('inbox').map(i=>i.key)])].filter(k=>k&&k!=='lainnya');
  const log=L('inbox').sort((a,b)=>b.seq-a.seq).slice(0,8);const stl={done:'Tercatat',queue:'Perlu dicek',dup:'Duplikat',ignored:'Diabaikan'};
@@ -1044,6 +1086,7 @@ function autoSheet(){const A=AUTO();if(!A.token){const tk=b64(crypto.getRandomVa
  <p class="sm mute" style="margin:0">${A.lastSync?'Terakhir sinkron '+new Date(A.lastSync).toLocaleString('id-ID',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'Belum pernah sinkron'} · token <b>${esc(A.token)}</b></p>
  <div class="two"><button class="btn" data-act="autoNow">Ambil sekarang</button><button class="btn" data-act="copyTok">Salin token</button></div>
  <button class="btn" data-act="copyGs">Salin kode Apps Script</button>
+ ${appsHTML()}
  ${keys.length?`<h3 style="font-size:17px;margin-top:6px">Sumber → akun</h3><p class="sm mute" style="margin:-4px 0 0">Dipakai kalau notifikasi/email tidak menyebut 4 digit kartu (misal myBCA).</p>${keys.map(k=>`<label class="fld"><span class="lab">${esc(k)}</span><select data-mapkey="${esc(k)}">${accts().map(([v,l])=>`<option value="${esc(v)}" ${A.map[k]===v?'selected':''}>${esc(l)}</option>`).join('')}</select></label>${APP_SRC.test(k)?`<label class="fld" style="margin-left:14px"><span class="lab">${esc(k)}: kalau dibayar pakai kartu</span><select data-cardkey="${esc(k)}"><option value="">Tanya dulu</option>${cards().filter(c=>c.kind==='credit'||c.kind==='debit'||c.kind==='paylater').map(c=>`<option value="${esc(c.id)}" ${(A.cardFor||{})[k]===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>`:''}`).join('')}`:''}
  ${pwHTML()}<h3 style="font-size:17px;margin-top:6px">Uji pembaca</h3><textarea id="autoTest" rows="4" placeholder="Tempel teks notifikasi atau email bank di sini"></textarea><button class="btn" data-act="autoTest">Uji</button><pre id="autoOut" class="sm" style="white-space:pre-wrap;margin:0"></pre>
  ${log.length?`<h3 style="font-size:17px;margin-top:6px">Riwayat terbaru</h3>${log.map(i=>`<div class="row"><span class="grow1"><b>${esc((i.r&&i.r.amt)?fmC(i.r.amt,i.r.cur||'IDR')+' '+(i.r.merchant||''):String(i.text).slice(0,40))}</b><span>${esc(i.app||i.key)} · ${stl[i.status]||i.status}${i.why?' · '+esc(i.why):''}</span></span>${i.status==='dup'||i.status==='ignored'?`<button class="lnk" data-act="ibForce" data-id="${esc(i.id)}">Catat juga</button>`:''}${i.recon&&i.billId?`<button class="lnk" data-act="reconUndo" data-id="${esc(i.id)}">Batalkan ${i.recon} koreksi</button>`:''}</div>`).join('')}`:''}
@@ -1093,14 +1136,14 @@ function renderCV(){const c=S.cards.get(CV);if(!c){closeCV();return}unname();
  $('#cvMon').textContent=x.toLocaleDateString('id-ID',{month:'short',year:'numeric'});
  const mine=L('tx').filter(t=>t.acct===c.id||(t.type==='trf'&&t.to===c.id));const v=acctVal(c);let top='';
  const sign=t=>(t.type==='inc'&&t.acct===c.id)||(t.type==='trf'&&t.to===c.id)?1:-1;
- if(c.kind==='credit'){const li=limInfo(c),lim=li.lim,owed=Math.max(0,-v);const inst=mine.filter(t=>t.grp&&t.date>t0&&t.acct===c.id).reduce((a,t)=>a+(+t.amt||0),0);const pend=mine.filter(t=>t.pending&&t.acct===c.id&&!(t.grp&&t.date>t0)).reduce((a,t)=>a+(+t.amt||0),0);const charges=owed+pend,others=Math.max(0,li.others),used=charges+inst+others;
+ if(c.kind==='credit'){const li=limInfo(c),lim=li.lim,owed=Math.max(0,-v);const inst=mine.filter(t=>t.grp&&t.date>t0&&t.acct===c.id).reduce((a,t)=>a+(+t.amt||0),0);const pend=mine.filter(t=>t.pending&&t.acct===c.id&&!(t.grp&&t.date>t0)).reduce((a,t)=>a+(+t.amt||0),0);const charges=owed+pend,others=Math.max(0,li.others),adj=+c.limAdj||0,used=charges+inst+others+adj;
   const st=cvStmt(c);let stH='';
   if(st){const pd_=isPaid(st,'once');stH=`<div class="tile wide"><div><span class="mute sm">Tagihan statement</span><b class="${pd_?'in-c':''}">${fm(st.amt)}</b></div><div style="text-align:end"><b style="font-size:16px">Jatuh tempo ${fD(st.on)}</b><br>${pd_?'<span class="chip ok">Lunas</span>':(+st.paidAmt?'<span class="chip">Dibayar '+fm(st.paidAmt,1)+'</span> ':'')+status(dd(st.on,t0))}</div></div>`}
   else if(+c.due){const nd=nextDay(+c.due);stH=`<div class="tile wide"><div><span class="mute sm">Tagihan berjalan</span><b>${fm(owed)}</b></div><div style="text-align:end"><b style="font-size:16px">Jatuh tempo ${fD(nd)}</b><br>${owed?status(dd(nd,t0)):'<span class="chip ok">Lunas</span>'}</div></div>`}
   top=`<div class="panel cvsum"><span class="mute">Sisa limit${li.shared?' gabungan':''}</span><div class="cvbig"><span class="num">${lim?fm(lim-used):'—'}</span>${lim?`<span class="chip">${Math.round(used/lim*100)}% terpakai</span>`:''}</div>
-  ${lim?`<div class="segbar"><i style="width:${Math.min(100,charges/lim*100)}%;background:var(--ink)"></i><i style="width:${Math.min(100,inst/lim*100)}%;background:#c08a2e"></i>${others?`<i style="width:${Math.min(100,others/lim*100)}%;background:var(--mute)"></i>`:''}</div><div class="tl" style="font-size:14px"><span><b>${fm(used)}</b> terpakai</span><span>dari <b>${fm(lim)}</b></span></div>`:''}
+  ${lim?`<div class="segbar"><i style="width:${Math.min(100,charges/lim*100)}%;background:var(--ink)"></i><i style="width:${Math.min(100,inst/lim*100)}%;background:#c08a2e"></i>${others?`<i style="width:${Math.min(100,others/lim*100)}%;background:var(--mute)"></i>`:''}${adj>0?`<i style="width:${Math.min(100,adj/lim*100)}%;background:repeating-linear-gradient(135deg,var(--mute) 0 3px,transparent 3px 6px)"></i>`:''}</div><div class="tl" style="font-size:14px"><span><b>${fm(used)}</b> terpakai</span><span>dari <b>${fm(lim)}</b></span></div>${adj?`<button class="lnk sm" data-act="cvLim" style="margin-top:4px">Termasuk koreksi limit ${adj>0?'+':'−'}${fm(Math.abs(adj))} · ubah</button>`:''}`:''}
   <div class="tiles"><div class="tile"><i class="lg" style="background:var(--ink)"></i><span class="mute sm">Transaksi</span><b>${fm(charges)}</b></div><div class="tile"><i class="lg" style="background:#c08a2e"></i><span class="mute sm">Cicilan</span><b>${fm(inst)}</b></div>${li.shared?`<div class="tile wide"><div><span class="mute sm"><i class="lg" style="display:inline-block;width:18px;height:6px;border-radius:6px;background:var(--mute);margin:0 6px 2px 0"></i>Dipakai kartu lain</span><b>${fm(others)}</b></div><div style="text-align:end" class="sm mute">Limit gabungan dengan<br>${li.mem.filter(x=>x.id!==c.id).map(x=>esc(x.name)).join(', ')}</div></div>`:''}${stH}</div></div>`;
-  $('#cvActs').innerHTML=`<button class="go" data-act="cvPay">${st&&!isPaid(st,'once')?'Bayar tagihan':'Bayar kartu'}</button><button data-act="cvEdit">Ubah kartu</button><button class="sq" data-act="cvAdd" aria-label="Tambah transaksi">+</button>`}
+  $('#cvActs').innerHTML=`<button class="go" data-act="cvPay">${st&&!isPaid(st,'once')?'Bayar tagihan':'Bayar kartu'}</button><button data-act="cvLim">Koreksi limit</button><button data-act="cvEdit">Ubah</button><button class="sq" data-act="cvAdd" aria-label="Tambah transaksi">+</button>`}
  else{const ml=mine.filter(t=>t.date>=ms&&t.date<=me&&!t.pending);const inn=ml.reduce((a,t)=>a+(sign(t)>0?+t.amt:0),0),out=ml.reduce((a,t)=>a+(sign(t)<0?+t.amt:0),0);const mo=x.toLocaleDateString('id-ID',{month:'short'});
   top=`<div class="panel cvsum"><span class="mute">${c.kind==='loan'?'Sisa pinjaman':'Saldo'}</span><div class="cvbig"><span class="num">${fm(c.kind==='loan'?Math.max(0,-v):v)}</span></div><div class="tiles"><div class="tile"><i class="lg" style="background:var(--grow)"></i><span class="mute sm">Masuk ${mo}</span><b class="in-c">${fm(inn)}</b></div><div class="tile"><i class="lg" style="background:var(--acc)"></i><span class="mute sm">Keluar ${mo}</span><b>${fm(out)}</b></div></div></div>`;
   $('#cvActs').innerHTML=`<button class="go" data-act="cvPay">Transfer</button><button data-act="cvAdj">Sesuaikan saldo</button><button class="sq" data-act="cvAdd" aria-label="Tambah transaksi">+</button>`}
@@ -1344,6 +1387,7 @@ function holdConfirm(pl,acct,amt,date,merchant){const h=L('tx').filter(t=>t.hold
 function processItem(it){const id='i'+it.seq;if(S.inbox.has(id))return 0;const text=String(it.text||'');let r=parseText(text);if(!r&&APP_SRC.test(it.app||''))r=parseText((it.app||'')+'\n'+text);const key=srcKey(it);
  const o={id,seq:+it.seq,at:it.at,app:it.app,src:it.src||'notif',text:text.slice(0,1500),key,r,status:'queue',why:''};
  const pdfs=pdfIds(text);if(o.src==='email'&&pdfs.length&&!(r&&r.kind==='bill'&&r.amt>0)&&(!r||r.kind==='stmt0'||/e-?statement|lembar\s+tagihan|billing\s+statement|tagihan\s+kartu\s+kredit|credit\s+card\s+statement|estatement/i.test(text.slice(0,400)+' '+(it.app||'')))){o.pdf=pdfs;o.why='Membaca PDF e-statement…';put('inbox',o,true);return 0}
+ if(o.src!=='email'){const rule=appRuleFor(it.app);const why=rule&&kwCheck(rule,text);if(why){o.status='ignored';o.why='Diabaikan: '+why;put('inbox',o,true);return 0}}
  const pl=platOf({note:(it.app||'')+' '+text});
  if(pl&&HOLD_RE.test(text)){const am=(text.match(/(?:Rp\.?|IDR)\s*([\d][\d.,]*)/i)||[])[1];if(am&&parseAmt(am)>0)return holdAdd(o,pl,parseAmt(am),key,text)}
  if(pl&&!/berhasil\s+(?:dibayar|bayar)|top\s*up/i.test(text)){const ra=(text.match(REFUND_RE)&&text.match(/(?:Rp\.?|IDR)\s*([\d][\d.,]*)/i)||[])[1];
@@ -1418,11 +1462,26 @@ function cvAdj(){const c=S.cards.get(CV);if(!c)return;const now=acctVal(c);
  openForm({title:'Sesuaikan saldo '+c.name,val:{bal:now,cat:c.kind==='prepaid'?'trans':'other'},focus:'bal',fields:[{k:'bal',t:'num',l:'Saldo sebenarnya sekarang'},{k:'cat',t:'sel',l:'Selisihnya dipakai untuk',o:()=>catOpts('exp')}],saveLabel:'Sesuaikan',
  extra:`<p class="sm mute" style="margin-top:12px">Saldo di Dompetku ${fm(now)}. Selisihnya dicatat sebagai pengeluaran (atau pemasukan kalau saldo ternyata lebih besar). Cocok untuk Flazz, e-Money atau tunai yang belanjanya tidak ada notifikasinya.</p>`,
  onSave:n=>{const d=rnd(n.bal-now);if(!d)return'Saldonya sudah sama';const t={id:gid(),type:d<0?'exp':'inc',amt:Math.abs(d),cat:d<0?n.cat:'oin',acct:c.id,date:td(),note:'Penyesuaian saldo',ts:Date.now()};put('tx',t);toast('Saldo disesuaikan',()=>del('tx',t.id))}})}
-Object.assign(ACT,{cvAdj});
+function cvLim(){const c=S.cards.get(CV);if(!c||c.kind!=='credit')return;const li=limInfo(c);
+ if(!li.lim){toast('Isi limit kartunya dulu di Ubah kartu');return cardForm(c)}
+ const adj=+c.limAdj||0;
+ openForm({title:'Sesuaikan sisa limit',val:{rem:li.rem,how:'adj',cat:'other'},focus:'rem',fields:[
+  {k:'rem',t:'num',l:'Sisa limit menurut bank'+(li.shared?' (limit gabungan)':'')},
+  {k:'how',t:'sel',l:'Selisihnya dicatat sebagai',o:[['adj','Koreksi saja (bukan pengeluaran)'],['tx','Transaksi yang terlewat'] ]},
+  {k:'cat',t:'sel',l:'Kategori transaksi',o:()=>catOpts('exp'),show:v=>v.how==='tx'}],
+  saveLabel:'Sesuaikan',
+  extra:`<div class="panel" style="margin-top:12px;padding:10px 14px"><div class="wrow" style="border:0"><span>Sisa limit di Dompetku</span><b>${fm(li.rem)}</b></div><div class="wrow" style="border:0"><span>Limit${li.shared?' gabungan':''}</span><b>${fm(li.lim)}</b></div><div class="wrow" style="border:0"><span>Terpakai</span><b>${fm(li.used)}</b></div>${adj?`<div class="wrow" style="border:0"><span>Koreksi aktif</span><b>${adj>0?'+':'−'}${fm(Math.abs(adj))}</b></div>`:''}</div>
+  <p class="sm mute" style="margin-top:10px"><b>Koreksi saja</b>: angka sisa limit langsung disamakan dengan bank, tanpa menambah pengeluaran atau tagihan. Cocok kalau selisihnya dari dana ditahan, biaya, atau cicilan yang diblokir bank.<br><b>Transaksi yang terlewat</b>: selisihnya dicatat sebagai pengeluaran (atau pengembalian dana kalau sisa limit di bank lebih besar), jadi ikut masuk tagihan dan anggaran.</p>
+  ${adj?`<button class="btn" data-act="limAdjReset" style="margin-top:6px;width:100%">Hapus koreksi aktif (${adj>0?'+':'−'}${fm(Math.abs(adj))})</button>`:''}`,
+  onSave:n=>{const d=rnd(li.rem-(+n.rem||0));if(!d)return'Sisa limitnya sudah sama';
+   if(n.how==='tx'){const t={id:gid(),type:d>0?'exp':'inc',amt:Math.abs(d),cat:d>0?(n.cat||'other'):'oin',acct:c.id,date:td(),note:d>0?'Penyesuaian limit (transaksi terlewat)':'Penyesuaian limit (pengembalian dana)',ts:Date.now()};put('tx',t);toast('Sisa limit disamakan · '+(d>0?'pengeluaran ':'pemasukan ')+fm(Math.abs(d)),()=>del('tx',t.id))}
+   else{const old=+c.limAdj||0;put('cards',{...c,limAdj:rnd(old+d),limAdjAt:td()});toast('Sisa limit disamakan: '+fm(+n.rem||0),()=>{const cc=S.cards.get(c.id);put('cards',{...cc,limAdj:old})})}}})}
+function limAdjReset(){const c=S.cards.get(CV);if(!c)return;const old=+c.limAdj||0;closeForm();const n={...c};delete n.limAdj;delete n.limAdjAt;put('cards',n);toast('Koreksi limit dihapus',()=>put('cards',{...S.cards.get(c.id),limAdj:old}))}
+Object.assign(ACT,{cvAdj,cvLim,limAdjReset});
 
 /* ---------- shared (gabungan) credit limit ---------- */
 function lgRoot(c){let x=c,i=0;while(x&&x.kind==='credit'&&x.lgroup&&i<6){const n=S.cards.get(x.lgroup);if(!n||n.kind!=='credit'||n.id===x.id)break;x=n;i++}return x?x.id:c.id}
-const cardUsed=c=>Math.max(0,-acctVal(c))+pendOf(c);
+const cardUsed=c=>Math.max(0,-acctVal(c))+pendOf(c)+(+c.limAdj||0);
 function limInfo(c){const g=lgRoot(c);const mem=cards().filter(x=>x.kind==='credit'&&lgRoot(x)===g);const root=S.cards.get(g);
  const lim=+(root&&root.limit)||Math.max(0,...mem.map(x=>+x.limit||0));const used=mem.reduce((a,x)=>a+cardUsed(x),0),own=cardUsed(c);
  return{lim,used,own,others:used-own,rem:lim-used,shared:mem.length>1,mem,root:g}}
@@ -1500,6 +1559,7 @@ function reconcile(c,d,r,bid){if(!c||!d||!d.segs)return{add:0,seen:0};const b=S.
   const t={id:gid(),type:'exp',amt:x.amt,cat:isInst?'inst':guessCat(x.desc,'exp'),acct:c.id,date:x.date,note:x.desc,merchant:x.desc,auto:true,via:'stmt',key:'stmt',stmt:bid,inbox:'',ts:Date.now()};
   put('tx',t,true);mine.push(t);used.add(t.id);add++;amtAdd+=x.amt}
  let dropped=0;const ds=lines.map(x=>x.date).sort();if(ds.length)L('tx').filter(t=>t.hold&&t.pending&&t.acct===c.id&&!used.has(t.id)&&t.date>=ds[0]&&t.date<=addD(ds[ds.length-1],-3)).forEach(t=>{S.tx.delete(t.id);dropped++});
+ if((add||moved||dropped)&&+c.limAdj){const cc={...S.cards.get(c.id)};delete cc.limAdj;delete cc.limAdjAt;put('cards',cc,true)}
  if(b)put('bills',{...b,recon:add+moved},true);return{add,moved,dropped,seen:lines.length,amt:amtAdd}}
 function undoRecon(bid){const l=L('tx').filter(t=>t.stmt===bid);l.forEach(t=>S.tx.delete(t.id));const mv=L('tx').filter(t=>t.stmtMove===bid);mv.forEach(t=>{const n={...t,acct:t.movedFrom};delete n.movedFrom;delete n.stmtMove;put('tx',n,true)});const b=S.bills.get(bid);if(b)put('bills',{...b,recon:0},true);saveLocal();render();return l.length+mv.length}
 /* ---------- platform (Gojek / Grab) ---------- */
@@ -1622,6 +1682,7 @@ html.moving .panel,html.moving .tile,html.moving .trio>div,html.moving .wsum,htm
 html.moving .panel,html.moving .tile,html.moving .wsum{background-color:light-dark(rgba(255,255,255,.82),rgba(40,40,40,.82))}
 html.moving .cc::before{display:none}
 #cv,.app{backface-visibility:hidden}
+#cvActs button{white-space:nowrap;font-size:15px;padding-left:10px;padding-right:10px;flex:1 1 auto;min-width:0}#cvActs [data-act=cvEdit]{flex:0 0 auto;padding-left:16px;padding-right:16px}#cvActs .sq{flex:0 0 52px;padding:0}
 #cv.open{animation:none}
 .band .big,.cvbig .num,.wbig,.trio b,.tile b{font-variant-numeric:tabular-nums}
 /* sheet: iOS curve, backdrop fades, drag to dismiss */
