@@ -407,6 +407,16 @@ details[open]>div{animation:fadeUp .35s var(--ease)}
 <style>.mchk{display:flex;flex-wrap:wrap;gap:8px}.mchk label{position:relative}.mchk input{position:absolute;opacity:0}.mchk span{display:block;padding:9px 14px;border-radius:20px;border:1px solid var(--glb);background:var(--glass2);font-size:14px;font-weight:600;color:var(--mute);transition:all .3s var(--spring,ease)}.mchk label.sub span{font-weight:500;font-size:13px}.mchk input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}.mchk input:focus-visible+span{outline:3px solid var(--ink)}.mchk label:active span{transform:scale(.94)}</style>
 <script>
 {
+const CH=/-dev(\/|$)/i.test(location.pathname)||/[?&]ch=dev\b/.test(location.search)?'dev':'';
+const SK=k=>CH?k.replace(/^dompetku-/,'dompetku-dev-'):k;
+const APP_VER=30;
+const WHATSNEW=[
+ 'Gojek & Grab: notifikasi "dana ditahan" dicatat sebagai pending, batal otomatis dihapus, dan dikonfirmasi otomatis setelah 2 jam.',
+ 'Struk Grab/Gojek membaca kartu yang dipakai (misal VISA 9538), jadi masuk ke kartu kredit yang benar.',
+ 'E-statement kartu kredit sekarang juga mencocokkan transaksi: yang terlewat ditambahkan, yang salah akun dipindah.',
+ 'Koreksi limit kartu kredit, edit cicilan, dan anggaran gabungan beberapa kategori.',
+ 'Pengaturan otomatis → Aplikasi notifikasi: atur kata kunci per app dan salin URL Shortcuts siap pakai.',
+ 'Animasi kartu dan layar yang lebih halus.'];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -451,7 +461,7 @@ const topOf=id=>S.cats.get(id)?.parent||id;
 const kids=id=>L('cats').filter(c=>c.parent===id).map(c=>c.id);
 
 /* ---------- storage ---------- */
-let ready=false;const LK='dompetku-v1';
+let ready=false;const LK=SK('dompetku-v1');
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem(LK)||'{}');KINDS.forEach(k=>S[k]=new Map(Object.entries(j[k]||{})))}catch(e){}}
 let saveT;function saveLocal(){clearTimeout(saveT);saveT=setTimeout(()=>{try{const j={};KINDS.forEach(k=>j[k]=Object.fromEntries(S[k]));localStorage.setItem(LK,JSON.stringify(j))}catch(e){toast('Penyimpanan HP penuh — hapus foto kartu atau simpan cadangan')}},50)}
 function put(k,o,quiet){S[k].set(o.id,o);saveLocal();if(!quiet)render()}
@@ -461,12 +471,12 @@ addEventListener('pagehide',()=>{clearTimeout(saveT);try{const j={};KINDS.forEac
 
 /* ---------- live rates & prices ---------- */
 let RATES={},PR={coins:{}};
-try{RATES=JSON.parse(localStorage.getItem('dompetku-rates')||'{}');PR=JSON.parse(localStorage.getItem('dompetku-prices')||'{"coins":{}}')}catch(e){}
+try{RATES=JSON.parse(localStorage.getItem(SK('dompetku-rates'))||'{}');PR=JSON.parse(localStorage.getItem(SK('dompetku-prices'))||'{"coins":{}}')}catch(e){}
 function rateFor(c){const b=st().cur;if(c===b)return 1;return RATES.base===b&&RATES.rates&&RATES.rates[c]?1/RATES.rates[c]:null}
-async function fetchRates(){const b=st().cur;if(RATES.base===b&&Date.now()-(RATES.t||0)<6*36e5)return;try{const r=await fetch('https://open.er-api.com/v6/latest/'+encodeURIComponent(b));const j=await r.json();if(j.result==='success'){RATES={base:b,rates:j.rates,t:Date.now()};localStorage.setItem('dompetku-rates',JSON.stringify(RATES))}}catch(e){}}
+async function fetchRates(){const b=st().cur;if(RATES.base===b&&Date.now()-(RATES.t||0)<6*36e5)return;try{const r=await fetch('https://open.er-api.com/v6/latest/'+encodeURIComponent(b));const j=await r.json();if(j.result==='success'){RATES={base:b,rates:j.rates,t:Date.now()};localStorage.setItem(SK('dompetku-rates'),JSON.stringify(RATES))}}catch(e){}}
 async function fetchPrices(force){const b=st().cur.toLowerCase();const ids=new Set(['pax-gold']);L('assets').forEach(a=>{if(a.kind==='crypto'&&a.sym)ids.add(String(a.sym).toLowerCase().trim())});
  const key=[...ids].sort().join(',')+'|'+b;if(!force&&PR.key===key&&Date.now()-(PR.t||0)<15*6e4)return;
- try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent([...ids].join(','))+'&vs_currencies='+b);const j=await r.json();const coins={};for(const id in j)if(j[id]&&j[id][b])coins[id]=j[id][b];if(Object.keys(coins).length){PR={coins,t:Date.now(),key};localStorage.setItem('dompetku-prices',JSON.stringify(PR));render()}}catch(e){}}
+ try{const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent([...ids].join(','))+'&vs_currencies='+b);const j=await r.json();const coins={};for(const id in j)if(j[id]&&j[id][b])coins[id]=j[id][b];if(Object.keys(coins).length){PR={coins,t:Date.now(),key};localStorage.setItem(SK('dompetku-prices'),JSON.stringify(PR));render()}}catch(e){}}
 const goldGram=()=>PR.coins&&PR.coins['pax-gold']?PR.coins['pax-gold']/31.1035:null;
 function livePrice(a){if(!PR.key||!PR.key.endsWith('|'+st().cur.toLowerCase()))return null;if(a.kind==='gold')return goldGram();if(a.kind==='crypto')return PR.coins[String(a.sym||'').toLowerCase().trim()]||null;return null}
 function assetVal(a){if(QK.includes(a.kind)){const p=livePrice(a)??(+a.price||0);return (+a.qty||0)*p}return +a.value||0}
@@ -769,7 +779,8 @@ function settingsForm(){const s=st();
  <textarea id="impTxt" rows="3" placeholder="Tempel cadangan JSON di sini untuk memulihkan" aria-label="Data cadangan"></textarea>
  <label class="btn" style="text-align:center;cursor:pointer">Pilih file cadangan…<input type="file" id="impFile" accept=".json,application/json" hidden></label><button class="btn" data-act="import">Pulihkan dari teks di atas</button>
  <button class="btn" data-act="sample">Isi data contoh</button>
- <button class="btn del" data-act="reset" id="resetBtn">Hapus semua data</button></div>`,
+ <button class="btn del" data-act="reset" id="resetBtn">Hapus semua data</button>
+ <p class="sm mute" style="margin:8px 0 0;text-align:center">Dompetku versi ${APP_VER}${CH?' · <b>DEV</b>':''} · <button class="lnk sm" data-act="whatsNew">Apa yang baru</button></p></div>`,
  onSave:n=>{n.payday=Math.min(31,Math.max(1,Math.round(n.payday)||25));const cur=S.settings.get('main')||{};const want=n.lock;delete n.lock;
   const o={...cur,...n,id:'main'};if(!want){delete o.lock;delete o.pinH;delete o.cred}
   put('settings',o);off=0;fetchRates();fetchPrices(true);
@@ -856,6 +867,10 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act],[dat
  else if(d.bud)budForm(S.budgets.get(d.bud));else if(d.fund)fundForm(S.goals.get(d.fund));else if(d.goal)goalForm(S.goals.get(d.goal));else if(d.asset)assetForm(S.assets.get(d.asset));
  else if(d.pay){const[a,b]=d.pay.split('|');const bl=S.bills.get(a);bl&&payForm(bl,b)}else if(d.unpay){const[a,b]=d.unpay.split('|');unpay(a,b)}});
 $('#fab').onclick=()=>txForm();$('#setBtn').onclick=settingsForm;
+function whatsNew(){closeForm();openForm({title:'Apa yang baru · versi '+APP_VER,noSave:true,fields:[],extra:`<ul style="padding-left:20px;line-height:1.6;margin:0">${WHATSNEW.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><p class="sm mute" style="margin-top:12px">Catatan ini bisa dibuka lagi di Pengaturan → Apa yang baru.</p>`})}
+Object.assign(ACT,{whatsNew});
+if(CH){document.title='Dompetku Dev';const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m)m.content='Dompetku Dev';document.documentElement.classList.add('ch-dev')}
+setTimeout(()=>{try{const k=SK('dompetku-seen'),seen=+localStorage.getItem(k)||0;const has=L('tx').length||L('cards').length;localStorage.setItem(k,APP_VER);if(has&&seen&&seen<APP_VER&&$('#sheet').hidden)whatsNew();else if(has&&!seen&&$('#sheet').hidden)whatsNew()}catch(e){}},1200);
 
 /* ---------- sample ---------- */
 function sample(){let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;const n=new Date(),Y=n.getFullYear(),M=n.getMonth();
@@ -1113,7 +1128,7 @@ document.addEventListener('change',e=>{const ck=e.target.dataset&&e.target.datas
 function startAuto(){fetchInbox();setInterval(()=>{if(!document.hidden)fetchInbox()},60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)fetchInbox()})}
 
 /* ---------- wallet stack & card detail ---------- */
-let WT='credit',HIDE=false;try{WT=localStorage.getItem('dompetku-wt')||'credit';HIDE=localStorage.getItem('dompetku-hide')==='1'}catch(e){}
+let WT='credit',HIDE=false;try{WT=localStorage.getItem(SK('dompetku-wt'))||'credit';HIDE=localStorage.getItem(SK('dompetku-hide'))==='1'}catch(e){}
 const vtn=id=>'cv-'+String(id).replace(/[^a-zA-Z0-9_-]/g,'_');
 const mny=v=>HIDE?'••••••':v;
 const EYE=on=>`<svg class="ic" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>${on?'<path d="M4 4l16 16"/>':''}</svg>`;
@@ -1246,8 +1261,8 @@ document.addEventListener('click',e=>{const sm=e.target.closest('details>summary
 new MutationObserver(()=>{const s=$('#sheet');if(!s.hidden&&!s.classList.contains('closing')&&canAnim())stagger(s.querySelectorAll('#shBody>*'),{opacity:0,transform:'translateY(18px)'},28,12,90)}).observe($('#sheet'),{attributes:true,attributeFilter:['hidden']});
 
 $('#cvX').onclick=closeCV;$('#cvPrev').onclick=()=>cvShift(-1);$('#cvNext').onclick=()=>cvShift(1);
-Object.assign(ACT,{wt:el=>{WT=el.dataset.t;try{localStorage.setItem('dompetku-wt',WT)}catch(e){}render()},
- hide:()=>{HIDE=!HIDE;try{localStorage.setItem('dompetku-hide',HIDE?'1':'0')}catch(e){}render()},
+Object.assign(ACT,{wt:el=>{WT=el.dataset.t;try{localStorage.setItem(SK('dompetku-wt'),WT)}catch(e){}render()},
+ hide:()=>{HIDE=!HIDE;try{localStorage.setItem(SK('dompetku-hide'),HIDE?'1':'0')}catch(e){}render()},
  cvEdit:()=>{const c=S.cards.get(CV);c&&cardForm(c)},
  cvAdd:()=>{const c=S.cards.get(CV);c&&txForm(null,{acct:c.id,type:'exp'})},
  cvPay:()=>{const c=S.cards.get(CV);if(!c)return;if(isLia(c)){const st=cvStmt(c);if(st&&!isPaid(st,'once'))return payForm(st,'once');const from=cards().find(x=>x.kind==='debit')||cards().find(x=>!isLia(x));txForm(null,{type:'trf',acct:from?from.id:'',to:c.id,amt:Math.max(0,-acctVal(c)),note:'Pembayaran tagihan '+c.name})}else txForm(null,{type:'trf',acct:c.id})}});
@@ -1712,5 +1727,6 @@ details{overflow:clip}
 @media (prefers-reduced-motion:reduce){.sh,#sheet,#toast.out{animation:none!important}}
 </style>
 
+<style>.ch-dev #setBtn::after{content:'DEV';position:absolute;top:-4px;right:-10px;font:700 9px/1 -apple-system,system-ui;background:#ff9f0a;color:#000;padding:2px 4px;border-radius:5px}.ch-dev #setBtn{position:relative}</style>
 </body>
 </html>
