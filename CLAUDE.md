@@ -1,6 +1,6 @@
-# Dompetku — panduan untuk Claude
+# Nata (dulu Dompetku) — panduan untuk Claude
 
-Dompetku adalah web app pencatat keuangan pribadi (terinspirasi app iOS "Worthful"), dipasang di Home Screen iPhone (iOS 27.3) dan di-host di GitHub Pages. Pemilik: CalianaLynx. Dipakai sendiri + 5 tester.
+Nata (nama lama: Dompetku, diganti di 0.4) adalah web app pencatat keuangan pribadi (terinspirasi app iOS "Worthful"), dipasang di Home Screen iPhone (iOS 27.3) dan di-host di GitHub Pages. Pemilik: CalianaLynx. Dipakai sendiri + 5 tester.
 
 ## Bahasa
 - Selalu balas pemilik dalam **bahasa Indonesia santai**.
@@ -9,16 +9,20 @@ Dompetku adalah web app pencatat keuangan pribadi (terinspirasi app iOS "Worthfu
 ## Repo & kanal rilis
 | Kanal | Repo | URL | Isi |
 |---|---|---|---|
-| Dev | `CalianaLynx/dompetku-dev` | https://calianalynx.github.io/dompetku-dev/ | Versi uji pemilik |
-| Stabil | `CalianaLynx/dompetku` | https://calianalynx.github.io/dompetku/ | Untuk 5 tester **dan data asli pemilik** — hati-hati |
+| Dev | `CalianaLynx/nata-dev` | https://calianalynx.github.io/nata-dev/ | Versi uji pemilik |
+| Stabil | `CalianaLynx/nata` | https://calianalynx.github.io/nata/ | Untuk 5 tester **dan data asli pemilik** — hati-hati |
 
+- **Alamat pindah (24 Des 2026)**: repo dulu bernama `dompetku-dev` dan `dompetku`. GitHub Pages tidak mengalihkan alamat lama, dan alamatnya membedakan huruf besar/kecil (`/Nata/` ≠ `/nata/`). Mengganti nama repo memutus semua app yang sudah terpasang, jadi jangan diganti lagi.
 - `index.html` dan `sw.js` **identik** di kedua repo. Kanal dibedakan otomatis: `CH='dev'` kalau path berisi `-dev` (atau `?ch=dev`).
-- Yang beda di repo dev: `manifest.webmanifest` ("Dompetku Dev", id `dompetku-dev`) dan ikon dengan pita oranye "DEV". **Jangan timpa file-file itu** di repo dev dengan versi stabil, dan sebaliknya.
+- Yang beda di repo dev: `manifest.webmanifest` ("Nata Dev", id tetap `dompetku-dev`) dan ikon dengan pita oranye "DEV". **Jangan timpa file-file itu** di repo dev dengan versi stabil, dan sebaliknya.
 - `SK(k)` menambah prefix dev pada kunci storage (`dompetku-v1` → `dompetku-dev-v1`), jadi data dev dan stabil terpisah.
+
+- **Nama lama yang sengaja dipertahankan (0.4)**: kunci storage `dompetku-*`, cache `dompetku:`, id manifest, penanda backup `app:'dompetku'`, UID kalender, dan isi template Apps Script (folder Drive `Dompetku PDF`). Jangan diganti, karena data, backup, dan kiriman lama bisa putus. Catatan "What's new" lama juga tetap.
+- **Logo**: kawung, empat kelopak (`#1d2a24`, satu `#c8772e`, latar `#f4efe6`), juga digambar di gambar split bill.
 
 ## Aturan kerja (WAJIB)
 1. **Nama versi**: sebelum menaikkan versi, **tanya pemilik nama versinya** kecuali dia sudah menyebutkannya. Skema: `0.1.9`, `0.1.9.1`, dst. Nama versi lama jangan diubah.
-2. **Normalnya hanya kerjakan repo dev** (`dompetku-dev`). Salin `index.html` + `sw.js` ke repo stabil **hanya kalau pemilik bilang mau rilis ke tester**.
+2. **Normalnya hanya kerjakan repo dev** (`nata-dev`). Salin `index.html` + `sw.js` ke repo stabil **hanya kalau pemilik bilang mau rilis ke tester**.
 3. **Panduan lengkap & catatan versi** (`docs/`, atau dokumen panduan) hanya diperbarui saat rilis ke tester, bukan tiap update.
 4. "Apa yang baru" di dalam app (`WHATSNEW`) **diperbarui di setiap versi**.
 5. Jangan pernah commit token, URL Apps Script milik pemilik, password PDF, atau data transaksi asli.
@@ -31,12 +35,12 @@ Semua di `index.html` kecuali disebut lain:
 - [ ] `WHATSNEW` ditambah entri `build:[...]` (kalimat pendek, bahasa Indonesia, dari sudut pandang pengguna).
 - [ ] `sw.js`: naikkan cache `const V=P+'vNN'` agar sama dengan `APP_VER`.
 - [ ] `node --check` lolos untuk isi `<script>` (lihat Tes).
-- [ ] Commit di branch baru → PR ke `main` repo dev. Judul PR: `Dompetku <versi>: <ringkasan>`.
+- [ ] Commit di branch baru → PR ke `main` repo dev. Judul PR: `Nata <versi>: <ringkasan>`.
 
 ## Arsitektur
 - **Satu file**: `index.html` berisi HTML, CSS, dan JS. JS ada dalam satu blok `<script>{ … }</script>`, jadi fungsi **tidak global** — tes harus lewat UI (Playwright), bukan memanggil fungsi langsung.
 - File lain: `sw.js` (service worker, network-first, cache `dompetku:<scope>:vNN`, hanya menghapus cache miliknya sendiri), `manifest.webmanifest`, `icon-180/192/512.png`.
-- **Data**: `S[k]` adalah `Map` per jenis; `KINDS=['tx','cards','bills','budgets','goals','assets','cats','settings','inbox','recur','payees','rcodes']`. Disimpan ke `localStorage` (batas ±5 MB dalam UTF-16 ≈ 2,5 juta karakter ≈ ±13.000 transaksi). Rencana jangka panjang: pindah ke IndexedDB.
+- **Data**: `S[k]` adalah `Map` per jenis; `KINDS=['tx','cards','bills','budgets','goals','assets','cats','settings','inbox','recur','payees','rcodes','pockets','events']`. Disimpan ke `localStorage` (batas ±5 MB dalam UTF-16 ≈ 2,5 juta karakter ≈ ±13.000 transaksi). Rencana jangka panjang: pindah ke IndexedDB.
 - **Mutasi data**: pakai `put(k,o,quiet)` / `del(k,id,quiet)` / `delU` (dengan undo). Kalau mengubah `S.tx` langsung, **wajib panggil `saveLocal()`** — ini menaikkan `DV` (versi data) yang dipakai cache.
 - **Cache performa (0.1.9)** — jangan dirusak:
   - `td()` di-cache 2 detik; `fD()` memakai `Intl.DateTimeFormat` + cache.
@@ -45,6 +49,12 @@ Semua di `index.html` kecuali disebut lain:
   - Daftar transaksi: `txPaint(l,tot,key)` + `txMore()` menyusun 60 baris per langkah (IntersectionObserver).
   - Render memo: setter `innerHTML` di `#heroBody`, `#homeGrid`, `#budGrid`, `#walGrid` tidak menulis ulang DOM jika HTML sama (`#billGrid` sengaja tidak).
   - `saveLocal()` debounce 250 ms; `flushSave()` saat `pagehide`/app disembunyikan, hanya kalau `DIRTY`.
+- **Akun arsip (0.3.4)**: `cards()` hanya akun aktif (pilihan & pencocokan); pakai `cardsAll()` untuk total/kekayaan bersih. `optsOf()` menambah akun arsip yang sudah dipakai suatu data ke daftar pilihannya.
+- **Tagihan per bulan (0.3.4)**: `b.mon[key]={amt,on,skip}`, pause sementara `pzFrom/pzTo`. Baca lewat `billRaw/billDue/billAmt/billsIn`, jangan langsung `b.amt`.
+- **Budget acara (0.3.4)**: `S.events`, transaksi menunjuk lewat `t.ev` (`evA` = masuk otomatis karena tanggal). **Uang pinjaman**: transfer `cat:'borrow'`/`'payback'` dengan `who`, dihitung `owes()`.
+- **Warna (0.3.5.1)**: merah (`--exp`) hanya untuk masalah atau angka negatif, dan `--acc` bukan merah (sama dengan `--ink`). Bar kategori memakai warna kategori (`.bar i.cb`). Teks di mode terang wajib kontras minimal 4,5:1.
+- **Logo kategori**: `LOGOS` = `[grup,[[kunci,nama,kata cari Indonesia,gambar]]]`; pilihan pengguna disimpan sebagai kunci di `c.icon`, jadi kunci jangan diganti nama. Gambar lewat `icoOf()`/`catDot()`: logo sendiri, lalu logo induk, lalu huruf pertama.
+- **Tampilan (0.3.7)**: Home dibuka dengan jatah aman per hari (`.hc`) lalu ringkasan pengeluaran (`.hc2`). Budget yang lewat diurutkan ke atas, `.bmk s` = garis batas hari ini. Activity: `txMore()` membuat satu kartu `.dayc` per hari. Form: field uang dengan `big:1` tampil besar di tengah. Semua field uang memakai `t:'money'` (titik ribuan); `neg:1` untuk saldo yang boleh minus. `t:'num'` hanya untuk hitungan dan harga satuan.
 - **Render**: `render()` hanya menggambar layar aktif (`rHome`, `rTx`, `rBud`, `rWal`, `rBill`). Diawali `postRecur()` (transaksi berulang + `matchRecur`) dan `settleHolds()`.
 - **Animasi**: kurva pegas `SPR`/`SPRB`, FLIP saat buka kartu, `moving()` mematikan blur saat animasi. Blur (`backdrop-filter`) hanya di nav bar, sheet, toast, selection bar, nav pill, update bar.
 - **Update app**: `checkUpdate()` membandingkan `APP_VER` dari `index.html` terbaru (no-store), menampilkan bar "Versi X tersedia · Perbarui".
@@ -55,10 +65,11 @@ Semua di `index.html` kecuali disebut lain:
 - Alur: `processItem` → `parseText` (`RULES`, lalu `generic`) → pilih akun (`last4`, `srcTail`, `A.map[key]`) → deteksi duplikat (`findDup`, ±1 hari; Apple ±4 hari) → simpan.
 - **Penerima transfer** (0.1.8.2–0.1.8.4): `RULES` "myBCA Transaction Journal" + `payeeScan()` umum untuk bank lain. Prioritas pengelompokan: aturan penerima dengan syarat berita → `remarkRule()` (kode berita `rcodes`, nama akun, kata kunci `Q_CATS`) → aturan penerima biasa (`payees`) → panel "Penerima transfer baru". Notifikasi dan email saling melengkapi tanpa dobel (`paired`).
 - Catat cepat: `quickParse`, `qCat`/`qCatOf`, `Q_CATS` (target `n:nama|nama>fallback` = cocokkan ke kategori buatan pengguna).
+- **Dana ditahan Gojek/Grab (0.3.5.1)**: tanpa akun, notifikasi hold masuk "Needs review" (`o.hq`, `holdQ()`); ajakan tip (`TIP_RE`) atau "selesai" menandai `ended`, jadi hold berikutnya dicatat sebagai perjalanan baru.
 - Lainnya yang sudah ada: hold/dana ditahan (auto-settle 2 jam), rekonsiliasi e-statement, struk Apple, cicilan, koreksi limit kartu, transaksi berulang ("Menunggu" + `matchRecur` ±7 hari ±5%), prakiraan saldo, kalender pengeluaran, anggaran per akun & per subkategori.
 
 ## Keamanan & privasi
-- Password PDF hanya disimpan di HP; cadangan biasa (`dump()`) membuang `pdfPw`; cadangan password dienkripsi PIN (PBKDF2 + AES-GCM), PIN tidak bisa dipulihkan.
+- Password PDF hanya disimpan di HP; file cadangan (sejak 0.3.2) berisi semua data dan setting. `dump()` membuang yang rahasia (URL inbox, token, `pdfPw`, kunci app); `secrets()` + `seal()` menaruhnya di `j.sec`, dienkripsi PIN (PBKDF2 + AES-GCM). PIN tidak bisa dipulihkan. Setting auto-log ada di `j.auto`, bukan `j.settings.auto`, supaya versi lama tidak menghapus URL-nya sendiri. File cadangan lama tetap harus bisa dipulihkan.
 - Jangan pernah mengirim URL Apps Script bersama token di teks mana pun. URL dari "Salin URL" berisi token.
 - Tiap tester membuat Google Sheet + Apps Script sendiri.
 
